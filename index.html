@@ -6,12 +6,13 @@
   <title>自治体財務会計｜法令検索</title>
   <link rel="stylesheet" href="styles.css">
   <script src="content/law-corpus.js" defer></script>
+  <script src="content/question-catalog.js" defer></script>
   <script src="law-search.js" defer></script>
   <script src="search.js" defer></script>
 </head>
 <body>
-  <header class="masthead"><div class="wrap"><a href="index.html">自治体財務会計</a><span>法令検索</span></div></header>
-  <main class="wrap">
+  <header class="masthead search-masthead"><div class="wrap"><a href="index.html">自治体財務会計</a><span>法令検索</span></div></header>
+  <main class="wrap search-layout">
     <section class="intro">
       <h1>自治体財務会計の法令を調べる</h1>
       <form action="index.html" method="get">
@@ -28,8 +29,17 @@
         <a href="?q=第167条の2">第167条の2</a>
       </div>
     </section>
-    <section class="results" aria-labelledby="results-title">
-      <h2 id="results-title">法令と解説</h2>
+    <aside class="question-sidebar" aria-label="想定質問集">
+      <details id="question-index" class="question-index">
+        <summary>想定質問集</summary>
+        <label for="question-filter">質問集を絞り込む</label>
+        <input type="search" id="question-filter" placeholder="例：支出命令" />
+        <p id="question-count" role="status"></p>
+        <nav id="question-catalog" aria-label="ジャンル別の質問"></nav>
+      </details>
+    </aside>
+    <section class="results" aria-labelledby="results-title" hidden>
+      <h2 id="results-title" tabindex="-1">検索結果</h2>
       <p id="status" role="status"></p>
       <section id="answer" class="answer" aria-labelledby="answer-title" hidden>
         <h3 id="answer-title">質問に関連する法令の要点</h3>
@@ -45,12 +55,14 @@
       </section>
       <h3 id="source-heading" hidden>根拠候補と参照版</h3>
       <div id="evidence"></div>
-      <article id="article-result" class="card">
-        <h3><a href="small-contract.html">物品購入と少額随意契約</a></h3>
-        <p>国の上限と自治体の基準額の関係、個別案件で確認する資料。</p>
-        <a href="staff-procurement.html">職員向け物品購入の下調べ（秋田市の例）</a>
-      </article>
     </section>
+    <aside id="article-result" class="guide-panel" aria-labelledby="guide-title" hidden>
+      <h2 id="guide-title">参考解説</h2>
+      <ul>
+        <li><a href="small-contract.html">物品購入と少額随意契約</a></li>
+        <li><a href="staff-procurement.html">職員向け物品購入の下調べ（秋田市の例）</a></li>
+      </ul>
+    </aside>
   </main>
 </body>
 </html>

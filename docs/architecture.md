@@ -131,6 +131,8 @@ flowchart TD
 
 [配信ワークフロー](../.github/workflows/pages.yml)は、サイトで使うHTML・CSS・JavaScriptと法令データを成果物にまとめます。評価結果、開発文書、取り込みスクリプトは成果物に含めません。新しいページや画像を追加するときは、組み立てステップのファイル一覧も更新します。
 
+質問集は、対象の評価結果から `node scripts/build-question-catalog.cjs` で生成します。配信するのは質問文・分類を格納した `content/question-catalog.js` です。質問集を追加更新したら `node scripts/build-question-catalog.cjs --check` で生成元との一致を確認します。[質問集の仕様](../specs/010-complete-question-catalog/spec.md)
+
 公開時は、リポジトリの **Settings → Pages → Source** で **GitHub Actions** を選び、**Actions → Deploy site to GitHub Pages → Run workflow** で `main` を指定します。ワークフローの手動実行が公開の起点です。[GitHubの公開元設定](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)
 
 ## 職員向け物品購入の下調べ

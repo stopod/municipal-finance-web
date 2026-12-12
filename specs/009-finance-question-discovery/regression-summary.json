@@ -1,0 +1,94 @@
+[
+  {
+    "set": "development",
+    "revisions": [
+      "322AC0000000067_20261203_508AC0000000027",
+      "322CO0000000016_20261001_508CO0000000274"
+    ],
+    "total": 9,
+    "passed": 9,
+    "review": 1,
+    "failureCounts": {}
+  },
+  {
+    "set": "holdout",
+    "revisions": [
+      "322AC0000000067_20261203_508AC0000000027",
+      "322CO0000000016_20261001_508CO0000000274"
+    ],
+    "total": 9,
+    "passed": 9,
+    "review": 1,
+    "failureCounts": {}
+  },
+  {
+    "set": "generated",
+    "suite": "original",
+    "seed": "baseline-v1",
+    "perTopic": 12,
+    "revisions": [
+      "322AC0000000067_20261203_508AC0000000027",
+      "322CO0000000016_20261001_508CO0000000274"
+    ],
+    "total": 96,
+    "passed": 96,
+    "review": 12,
+    "failureCounts": {}
+  },
+  {
+    "set": "generated",
+    "suite": "original",
+    "seed": "fresh-v1",
+    "perTopic": 16,
+    "revisions": [
+      "322AC0000000067_20261203_508AC0000000027",
+      "322CO0000000016_20261001_508CO0000000274"
+    ],
+    "total": 128,
+    "passed": 128,
+    "review": 16,
+    "failureCounts": {}
+  },
+  {
+    "set": "generated",
+    "suite": "original",
+    "seed": "final-v1",
+    "perTopic": 16,
+    "revisions": [
+      "322AC0000000067_20261203_508AC0000000027",
+      "322CO0000000016_20261001_508CO0000000274"
+    ],
+    "total": 128,
+    "passed": 128,
+    "review": 16,
+    "failureCounts": {}
+  },
+  {
+    "set": "generated",
+    "suite": "expanded",
+    "seed": "expanded-v1",
+    "perTopic": 128,
+    "revisions": [
+      "322AC0000000067_20261203_508AC0000000027",
+      "322CO0000000016_20261001_508CO0000000274"
+    ],
+    "total": 1024,
+    "passed": 1024,
+    "review": 88,
+    "failureCounts": {}
+  },
+  {
+    "set": "generated",
+    "suite": "expanded",
+    "seed": "expanded-fresh-v2",
+    "perTopic": 64,
+    "revisions": [
+      "322AC0000000067_20261203_508AC0000000027",
+      "322CO0000000016_20261001_508CO0000000274"
+    ],
+    "total": 512,
+    "passed": 512,
+    "review": 46,
+    "failureCounts": {}
+  }
+]

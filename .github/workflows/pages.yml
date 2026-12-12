@@ -34,7 +34,7 @@ jobs:
             index.html small-contract.html staff-procurement.html \
             styles.css search.js law-search.js staff-procurement.js
           install -D -t site/content \
-            content/law-corpus.js content/akita-procurement.js
+            content/law-corpus.js content/akita-procurement.js content/question-catalog.js
 
       - name: Upload site
         uses: actions/upload-pages-artifact@v4

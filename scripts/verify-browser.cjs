@@ -93,7 +93,26 @@ const { setTimeout: delay } = require("node:timers/promises");
       ["用品を扱う業者が一社、入札に参加していません。随意契約への切替えを検討できますか", null, [], []],
       ["実務の確認です。富士山の積雪予報はどのように決まるのでしょうか。簡単に説明してください", null, [], []],
       ["事業の歳出予算を年度をまたいで支出したいです。原則と、繰越しを認める例外を確認したいです", "翌年度", ["第220条第3項","第213条第1項"], ["繰越明許費","避けがたい事故"]],
+      ["繰越明許費", "翌年度に繰り越して使用", ["第213条第1項"], ["性質上","予算の定めるところ"]],
+      ["契約保証金", "契約保証金", ["第167条の16第1項"], ["規則で定める率又は額"]],
+      ["歳計現金の保管", "歳計現金", ["第168条の6第1項"], ["指定金融機関"]],
+      ["繰越明許費はどんな条件で使える？", "翌年度に繰り越して使用", ["第213条第1項"], ["予算の定めるところ"]],
+      ["自治体の会計管理者が支出するとき、長の命令のほかに何を確認する必要がありますか。", "命令", ["第232条の4第1項","第232条の4第2項"], ["債務が確定"]],
+      ["入札保証金と契約保証金の違い", "入札保証金", ["第167条の7第1項","第167条の16第1項"], ["入札に参加しようとする者","契約を締結する者"]],
+      ["住民監査請求の期限と出納閉鎖日をそれぞれ教えてください。", "一年を経過", ["第242条第2項","第235条の5第1項"], ["正当な理由","五月三十一日"]],
+      ["民間同士の契約で契約保証金は法律上必要ですか？", null, [], []],
       ["　", null, [], []],
+    ];
+    const catalogSamples = [
+      ["備品を買うときに入札を省ける金額はいくらですか", true, true],
+      ["入札者が一人もいない場合に随意契約へ進めますか？", true, false],
+      ["予算を年度内に使い切れない場合、翌年度への繰越はできますか", true, false],
+      ["役所の決算はいつ議会の認定を受けますか", true, false],
+      ["役所の決算を議会に出すときにどんな書類が必要ですか？", true, false],
+      ["自治体の会計管理者が支出するとき、長の命令のほかに何を確認する必要がありますか。", true, false],
+      ["行政財産と普通財産の貸付けの違い", true, false],
+      ["住民監査請求の期限と出納閉鎖日をそれぞれ教えてください。", true, false],
+      ["民間同士の契約で契約保証金は法律上必要ですか？", false, false],
     ];
     const page = pathToFileURL(resolve("index.html")).href;
     const sourceUrls = new Set();
@@ -101,11 +120,84 @@ const { setTimeout: delay } = require("node:timers/promises");
     await send("Browser.grantPermissions", {origin, permissions:["clipboardReadWrite","clipboardSanitizedWrite"]});
     await send("Page.bringToFront");
     await send("Emulation.setFocusEmulationEnabled", {enabled:true});
-    for (const [width,height,mobile] of [[1280,800,false],[390,844,true]]) {
+    for (const [width,height,mobile] of [[1920,1080,false],[1280,800,false],[390,844,true]]) {
       await send("Emulation.setDeviceMetricsOverride", {width,height,mobile,deviceScaleFactor:1});
       await send("Emulation.setTouchEmulationEnabled", {enabled:mobile});
       await send("Page.navigate", {url:page});
       await until(()=>evaluate("document.readyState === 'complete' && location.href === "+JSON.stringify(page)));
+      const layout = await evaluate(`(() => {
+        const sidebar = document.querySelector(".question-sidebar");
+        const rect = sidebar.getBoundingClientRect();
+        const intro = document.querySelector(".intro").getBoundingClientRect();
+        const header = document.querySelector(".search-masthead").getBoundingClientRect();
+        return {left:rect.left, gap:intro.left-rect.right, top:rect.top, headerBottom:header.bottom,
+          introBottom:intro.bottom, overflow:getComputedStyle(sidebar).overflowY};
+      })()`);
+      if (mobile) {
+        assert.ok(layout.top >= layout.introBottom);
+      } else {
+        assert.ok(Math.abs(layout.left) < 1, "Sidebar must start at the viewport edge");
+        assert.ok(layout.gap >= 20 && layout.gap <= 50, "Search content must start near the sidebar");
+        assert.equal(layout.top,layout.headerBottom);
+        assert.equal(layout.overflow,"auto");
+      }
+      const questionCount = await evaluate("questionCatalog.total");
+      assert.ok(questionCount >= 2018);
+      assert.equal(await evaluate(`document.querySelector("#question-count").textContent`), `全${questionCount.toLocaleString("ja")}問`);
+      assert.equal(await evaluate(`document.querySelectorAll("#question-catalog > details").length`), 7);
+      assert.equal(await evaluate(`document.querySelectorAll("#question-catalog a").length`), 0);
+      await evaluate(`for (const details of document.querySelectorAll("#question-catalog details")) details.open = true;true`);
+      await until(()=>evaluate(`document.querySelectorAll("#question-catalog a").length === ${questionCount}`));
+      assert.ok(await evaluate(`(() => {
+        const questions = new Set(questionCatalog.groups.flatMap(group=>group.topics.flatMap(topic=>topic.questions)));
+        const links = [...document.querySelectorAll("#question-catalog a")];
+        return links.every(link=>{const url=new URL(link.href);
+          return url.pathname === location.pathname && url.hash === "#results-title" &&
+            questions.delete(url.searchParams.get("q"));}) && questions.size === 0;
+      })()`));
+      await evaluate(`(() => {const input=document.querySelector("#question-filter");input.value="該当しないテスト語句";input.dispatchEvent(new Event("input"));})()`);
+      assert.match(await evaluate(`document.querySelector("#question-count").textContent`), /該当する質問がありません/);
+      await send("Page.navigate", {url:page});
+      await until(()=>evaluate("document.readyState === 'complete' && location.href === "+JSON.stringify(page)));
+      for (const [question,hasSummary,hasGuide] of catalogSamples) {
+        assert.equal(await evaluate(`document.querySelector("#article-result").hidden`), false);
+        assert.equal(await evaluate(`document.querySelector("#guide-title").textContent`), "参考解説");
+        assert.ok(await evaluate(`document.querySelector(".results").hidden && !document.querySelector(".results #article-result")`));
+        assert.equal(await evaluate(`document.querySelector("#question-index").open`), !mobile);
+        assert.equal(await evaluate(`document.querySelector(".question-sidebar").getBoundingClientRect().left <
+          document.querySelector(".intro").getBoundingClientRect().left`), !mobile);
+        if (mobile) await evaluate(`document.querySelector("#question-index summary").click();true`);
+        assert.ok(await evaluate(`document.querySelector("#question-index").open`));
+        const url = await evaluate(`(() => {
+          const input=document.querySelector("#question-filter");
+          input.value=${JSON.stringify(question)};input.dispatchEvent(new Event("input"));
+          const link=[...document.querySelectorAll("#question-catalog a")].find(link=>link.textContent===input.value);
+          link.click();return link.href;
+        })()`);
+        await until(()=>evaluate(`document.readyState === "complete" && location.href === ${JSON.stringify(url)} &&
+          document.querySelector("#status").textContent`));
+        assert.equal(await evaluate(`!document.querySelector("#answer").hidden && Boolean(document.querySelector(".source"))`),hasSummary);
+        assert.equal(await evaluate(`document.querySelector('#question-index [aria-current="page"]').href`),url);
+        assert.equal(await evaluate(`!document.querySelector("#article-result").hidden`),hasGuide);
+        if (hasGuide) {
+          assert.equal(await evaluate(`document.querySelector("#guide-title").textContent`), "関連する解説");
+          assert.ok(await evaluate(`!document.querySelector(".results #article-result") &&
+            document.querySelector("#article-result").getBoundingClientRect().top >=
+            document.querySelector(".results").getBoundingClientRect().bottom`));
+          if (!mobile) {
+            await evaluate("window.scrollTo(0, Math.min(300,document.documentElement.scrollHeight-innerHeight));true");
+            assert.ok(await evaluate(`(() => {
+              const sidebar=document.querySelector(".question-sidebar").getBoundingClientRect();
+              const header=document.querySelector(".search-masthead").getBoundingClientRect();
+              return scrollY>0 && Math.abs(sidebar.left)<1 && Math.abs(sidebar.top-header.bottom)<1;
+            })()`));
+          }
+        }
+        assert.ok(await evaluate("document.documentElement.scrollWidth <= innerWidth"));
+        await send("Page.navigate", {url:page});
+        await until(()=>evaluate("document.readyState === 'complete' && location.href === "+JSON.stringify(page)));
+      }
+      console.log(width+"×"+height,`全${questionCount}問の質問リンクと代表${catalogSamples.length}件の操作 OK`);
       for (const [query,lead,expectedRefs,expectedTexts] of cases) {
         await evaluate(`document.querySelector("#query").value=${JSON.stringify(query)};document.querySelector("button").click();true`);
         await until(()=>evaluate(`document.readyState === "complete" && new URL(location.href).searchParams.get("q") === ${JSON.stringify(query)} && document.querySelector("#status").textContent`));
@@ -116,6 +208,7 @@ const { setTimeout: delay } = require("node:timers/promises");
           answer:[...document.querySelectorAll("#answer-list li")].map(n=>n.textContent),
           limitations:document.querySelector("#limitations").textContent,
           source:[...document.querySelectorAll(".source")].map(n=>[n.querySelector("h4").textContent,n.querySelector("a[href^='https:']").href]),
+          purchaseGuideVisible:!document.querySelector("#article-result").hidden,
           local:!document.querySelector("#local-check").hidden
         })`);
         assert.equal(state.width,width);
@@ -133,8 +226,12 @@ const { setTimeout: delay } = require("node:timers/promises");
           assert.equal(state.answer.length,0);
         }
         if (!expectedRefs.length) assert.equal(state.source.length,0);
+        if (!expectedRefs.length) assert.equal(state.purchaseGuideVisible,false);
         console.log(width+"×"+height, query.trim() || "空白", state.source.length+"件", "OK");
       }
+      await evaluate(`[...document.querySelectorAll(".examples a")].find(link=>link.textContent==="少額随意契約").click();true`);
+      await until(() => evaluate(`document.readyState === "complete" && document.querySelector("#query").value === "少額随意契約" &&
+        !document.querySelector("#article-result").hidden`));
       await evaluate(`document.querySelector('a[href="small-contract.html"]').click();true`);
       await until(() => evaluate(`document.readyState === "complete" && location.pathname.endsWith("/small-contract.html")`));
       await evaluate(`document.querySelector('a[href="staff-procurement.html"]').click();true`);
@@ -181,7 +278,8 @@ const { setTimeout: delay } = require("node:timers/promises");
       const copiedText = await evaluate("navigator.clipboard.readText()", true);
       assert.equal(copiedText.replaceAll("\r\n", "\n"), await evaluate(`document.querySelector("#staff-memo").value`));
       assert.equal(await evaluate("location.href"),staffPage);
-      assert.equal(requests.length,staffRequests);
+      // Chrome may fetch the same-origin favicon after the document is complete.
+      assert.deepEqual(requests.slice(staffRequests).filter((url) => url !== origin + "/favicon.ico"), []);
       console.log(width+"×"+height,"法令解説 → 秋田市資料 → 日付・確認メモ・クリップボード・通信なし OK", localCopy);
     }
     for (const url of sourceUrls) {

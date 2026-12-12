@@ -2,7 +2,9 @@ const assert = require("node:assert/strict");
 const { readFileSync, writeFileSync } = require("node:fs");
 const { join, resolve } = require("node:path");
 const { parseArgs } = require("node:util");
-const benchmarks = require("../evaluation/benchmarks.cjs");
+const standardBenchmarks = require("../evaluation/benchmarks.cjs");
+const discoveryBenchmarks = require("../evaluation/discovery-benchmarks.cjs");
+const comparisonBenchmarks = require("../evaluation/comparison-benchmarks.cjs");
 const expandedPrompts = require("../evaluation/expanded-prompts.cjs");
 const { generate } = require("../evaluation/generate.cjs");
 const { createLawSearch } = require("../law-search.js");
@@ -18,9 +20,13 @@ const { values } = parseArgs({
     strict: { type: "boolean", default: false },
   },
 });
-assert.ok(["development", "holdout", "generated"].includes(values.set), "Use --set development, holdout or generated");
-assert.ok(["original", "expanded"].includes(values.suite), "Use --suite original or expanded");
-assert.ok(values.set === "generated" || values.suite === "original", "--suite expanded requires --set generated");
+assert.ok(["development", "holdout", "generated", "followup"].includes(values.set), "Use --set development, holdout, generated or followup");
+assert.ok(["original", "expanded", "discovery", "comparison"].includes(values.suite), "Use --suite original, expanded, discovery or comparison");
+const manualOnly = ["discovery", "comparison"].includes(values.suite);
+assert.ok(values.suite !== "expanded" || values.set === "generated", "--suite expanded requires --set generated");
+assert.ok(!manualOnly || values.set !== "generated", "Discovery and comparison use manual questions");
+assert.ok(values.set !== "followup" || manualOnly, "--set followup requires a manual-question suite");
+const benchmarks = { discovery: discoveryBenchmarks, comparison: comparisonBenchmarks }[values.suite] ?? standardBenchmarks;
 const count = Number(values.count);
 assert.ok(Number.isSafeInteger(count) && count > 0, "Use a positive integer for --count");
 const corpusSource = readFileSync(join(__dirname, "../content/law-corpus.js"), "utf8").trim();
@@ -68,7 +74,7 @@ function evaluate(benchmark, query) {
   return { topic: benchmark.id, query, evidence, points, warnings, local: Boolean(answer.local), failures, review };
 }
 
-const registered = benchmarks.flatMap(({ development, holdout }) => [...development, ...holdout]);
+const registered = benchmarks.flatMap(({ development, holdout, followup = [] }) => [...development, ...holdout, ...followup]);
 assert.equal(new Set(registered).size, registered.length, "Duplicate development or holdout question");
 const excluded = new Set(registered);
 for (const file of values.exclude) {
@@ -88,7 +94,7 @@ for (const { failures } of results) {
 }
 const summary = {
   set: values.set,
-  suite: values.set === "generated" ? values.suite : undefined,
+  suite: values.set === "generated" || values.suite !== "original" ? values.suite : undefined,
   seed: values.set === "generated" ? values.seed : undefined,
   perTopic: values.set === "generated" ? count : undefined,
   revisions: corpus.laws.map(({ revision }) => revision),

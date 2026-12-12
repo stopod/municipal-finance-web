@@ -12,6 +12,89 @@ body { margin: 0; }
 .masthead a { color: inherit; font-weight: 700; text-decoration: none; }
 .masthead span { font-size: .875rem; color: #d9e9e1; }
 main { padding-block: clamp(2rem, 7vw, 5rem); }
+.search-layout { display: grid; }
+.search-layout > * { min-width: 0; }
+.question-sidebar { margin-top: 1.5rem; }
+.question-index {
+  padding: .85rem 1rem;
+  border: 1px solid #c8d7ce;
+  border-radius: .5rem;
+  background: white;
+}
+.question-index summary { font-weight: 700; cursor: pointer; }
+.question-index label { margin-top: .8rem; font-size: .875rem; }
+#question-filter { width: 100%; padding: .4rem .55rem; font-size: .875rem; }
+#question-count { margin: .35rem 0 .5rem; color: #395b51; font-size: .8rem; }
+.question-group { border-block-start: 1px solid #dce7df; }
+.question-group > summary { padding-block: .55rem; font-size: .9rem; color: #286454; }
+.question-topic { margin-inline-start: .6rem; }
+.question-topic > summary { padding: .35rem 0; font-size: .85rem; }
+.question-group ul { margin: 0; padding: 0; list-style: none; }
+.question-group li { margin: 0; }
+.question-group a {
+  display: block;
+  padding: .45rem .5rem;
+  border-radius: .35rem;
+  line-height: 1.5;
+  font-size: .9rem;
+  overflow-wrap: anywhere;
+}
+.question-group a:hover,
+.question-group a[aria-current="page"] { background: #e6f1eb; }
+.question-group a[aria-current="page"] { font-weight: 700; }
+.guide-panel {
+  margin-top: 1.75rem;
+  padding: .9rem 1rem;
+  border-inline-start: .2rem solid #91afa2;
+  background: #edf2e9;
+}
+.guide-panel h2 { margin-bottom: .35rem; font-size: 1rem; }
+.guide-panel ul { margin: 0; padding-inline-start: 1.2rem; }
+.guide-panel a { overflow-wrap: anywhere; }
+@media (min-width: 56rem) {
+  :root { --search-masthead-height: 3.5rem; }
+  .search-masthead {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    height: var(--search-masthead-height);
+    padding-block: 0;
+  }
+  .search-masthead .wrap { width: 100%; padding-inline: 1.25rem; }
+  .search-layout {
+    --search-gutter: clamp(1.5rem, 3vw, 3rem);
+    width: 100%;
+    margin-inline: 0;
+    padding-block: 0;
+    grid-template-columns: clamp(17rem, 21vw, 21rem) minmax(0, 1fr);
+    grid-template-rows: auto auto 1fr;
+    grid-template-areas: "questions intro" "questions results" "questions guide";
+  }
+  .search-layout > :is(.intro, .results, .guide-panel) {
+    justify-self: start;
+    width: calc(100% - var(--search-gutter) * 2);
+    max-width: 72rem;
+    margin-inline: var(--search-gutter);
+  }
+  .search-layout > .intro { grid-area: intro; padding-top: clamp(1.75rem, 4vw, 3.5rem); }
+  .search-layout > .results { grid-area: results; padding-bottom: 1rem; }
+  .search-layout > .guide-panel { grid-area: guide; align-self: start; margin-bottom: 2rem; }
+  .question-sidebar {
+    grid-area: questions;
+    align-self: start;
+    position: sticky;
+    top: var(--search-masthead-height);
+    height: calc(100dvh - var(--search-masthead-height));
+    overflow-y: auto;
+    margin: 0;
+    border-inline-end: 1px solid #c8d7ce;
+    background: white;
+  }
+  .question-index { border: 0; border-radius: 0; padding: 1.25rem; }
+  .question-group > summary { font-size: .95rem; }
+}
 h1, h2, h3 { line-height: 1.4; margin-block: 0 .75rem; }
 h1 { font-size: clamp(1.85rem, 5vw, 3rem); letter-spacing: .02em; }
 h2 { font-size: 1.25rem; }
@@ -28,6 +111,7 @@ button { background: #16584a; border: 1px solid #16584a; color: white; cursor: p
 .examples { display: flex; flex-wrap: wrap; gap: .3rem 1rem; margin-top: .75rem; font-size: .9rem; }
 .results, .article-section { margin-top: 2rem; padding-top: 1.4rem; border-top: 1px solid #c8d7ce; }
 #status:empty { display: none; }
+#results-title { scroll-margin-top: calc(var(--search-masthead-height, 0px) + 1rem); }
 .card, .answer { padding: 1.1rem 1.2rem; border-radius: .5rem; background: white; border: 1px solid #c8d7ce; }
 .answer { border-left: .35rem solid #286454; }
 .card p:last-child, .answer p:last-child { margin-bottom: 0; }
@@ -43,7 +127,7 @@ ul, ol { padding-inline-start: 1.6rem; }
   white-space: pre-line;
 }
 .source h3 { overflow-wrap: anywhere; }
-.source { scroll-margin-top: 1rem; }
+.source { scroll-margin-top: calc(var(--search-masthead-height, 0px) + 1rem); }
 h4 { margin-block: 1rem .4rem; }
 .case-date { width: min(100%, 15rem); margin-bottom: .5rem; }
 #municipal-sources .card { margin-block: 1rem; }
