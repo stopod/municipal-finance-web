@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>自治体財務会計｜法令検索</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="content/law-corpus.js" defer></script>
+  <script src="law-search.js" defer></script>
+  <script src="search.js" defer></script>
+</head>
+<body>
+  <header class="masthead"><div class="wrap"><a href="index.html">自治体財務会計</a><span>法令検索</span></div></header>
+  <main class="wrap">
+    <section class="intro">
+      <h1>自治体財務会計の法令を調べる</h1>
+      <form action="index.html" method="get">
+        <label for="query">用語・条番号・質問</label>
+        <div class="search-row">
+          <input type="search" id="query" name="q" maxlength="200" placeholder="例：備品の購入に入札が必要ですか" />
+          <button>検索</button>
+        </div>
+      </form>
+      <div class="examples">
+        <span>検索例</span>
+        <a href="?q=少額随意契約">少額随意契約</a>
+        <a href="?q=物品購入">物品購入</a>
+        <a href="?q=第167条の2">第167条の2</a>
+      </div>
+    </section>
+    <section class="results" aria-labelledby="results-title">
+      <h2 id="results-title">法令と解説</h2>
+      <p id="status" role="status"></p>
+      <section id="answer" class="answer" aria-labelledby="answer-title" hidden>
+        <h3 id="answer-title">質問に関連する法令の要点</h3>
+        <ol id="answer-list"></ol>
+      </section>
+      <ul id="limitations" hidden></ul>
+      <section class="card" id="local-check" hidden>
+        <h3>自治体・案件で確認すること</h3>
+        <ul>
+          <li>財務規則・契約規則等と附則で、関連する規定と適用される版を確認する。</li>
+          <li>仕様書・予定価格調書など、質問に関係する案件資料で前提を確認する。</li>
+        </ul>
+      </section>
+      <h3 id="source-heading" hidden>根拠候補と参照版</h3>
+      <div id="evidence"></div>
+      <article id="article-result" class="card">
+        <h3><a href="small-contract.html">物品購入と少額随意契約</a></h3>
+        <p>国の上限と自治体の基準額の関係、個別案件で確認する資料。</p>
+        <a href="staff-procurement.html">職員向け物品購入の下調べ（秋田市の例）</a>
+      </article>
+    </section>
+  </main>
+</body>
+</html>

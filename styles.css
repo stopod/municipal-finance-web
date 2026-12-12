@@ -1,0 +1,58 @@
+* { box-sizing: border-box; }
+:root {
+  color: #172e2a;
+  background: #f7f6ef;
+  font-family: "Yu Gothic", Meiryo, sans-serif;
+  line-height: 1.75;
+}
+body { margin: 0; }
+.wrap { width: min(100% - 2rem, 52rem); margin-inline: auto; }
+.masthead { background: #123b33; color: #fff; padding-block: .8rem; }
+.masthead .wrap { display: flex; flex-wrap: wrap; align-items: baseline; gap: .4rem 1rem; }
+.masthead a { color: inherit; font-weight: 700; text-decoration: none; }
+.masthead span { font-size: .875rem; color: #d9e9e1; }
+main { padding-block: clamp(2rem, 7vw, 5rem); }
+h1, h2, h3 { line-height: 1.4; margin-block: 0 .75rem; }
+h1 { font-size: clamp(1.85rem, 5vw, 3rem); letter-spacing: .02em; }
+h2 { font-size: 1.25rem; }
+p { margin-block: 0 1rem; }
+a { color: #16584a; text-underline-offset: .2em; }
+:focus-visible { outline: 3px solid #ad501d; outline-offset: 3px; }
+.section-name { color: #286454; font-weight: 700; font-size: .9rem; }
+form { margin-top: 1.75rem; }
+label { display: block; margin-bottom: .35rem; font-weight: 700; }
+.search-row { display: flex; gap: .5rem; max-width: 38rem; }
+input, button { padding: .65rem .85rem; border-radius: .4rem; font: inherit; }
+input { flex: 1; width: 0; border: 1px solid #6a8279; }
+button { background: #16584a; border: 1px solid #16584a; color: white; cursor: pointer; }
+.examples { display: flex; flex-wrap: wrap; gap: .3rem 1rem; margin-top: .75rem; font-size: .9rem; }
+.results, .article-section { margin-top: 2rem; padding-top: 1.4rem; border-top: 1px solid #c8d7ce; }
+#status:empty { display: none; }
+.card, .answer { padding: 1.1rem 1.2rem; border-radius: .5rem; background: white; border: 1px solid #c8d7ce; }
+.answer { border-left: .35rem solid #286454; }
+.card p:last-child, .answer p:last-child { margin-bottom: 0; }
+.meta, .back { font-size: .9rem; }
+li { margin-block: .45rem; }
+ul, ol { padding-inline-start: 1.6rem; }
+.article-section a { overflow-wrap: anywhere; }
+.results .card, .results .answer { margin-block: 1rem; }
+.source blockquote {
+  margin: 0 0 1rem;
+  border-inline-start: 2px solid #c8d7ce;
+  padding-inline-start: .75rem;
+  white-space: pre-line;
+}
+.source h3 { overflow-wrap: anywhere; }
+.source { scroll-margin-top: 1rem; }
+h4 { margin-block: 1rem .4rem; }
+.case-date { width: min(100%, 15rem); margin-bottom: .5rem; }
+#municipal-sources .card { margin-block: 1rem; }
+#staff-memo {
+  display: block;
+  width: 100%;
+  margin-bottom: .75rem;
+  padding: .75rem;
+  border: 1px solid #6a8279;
+  border-radius: .4rem;
+  font: inherit;
+}

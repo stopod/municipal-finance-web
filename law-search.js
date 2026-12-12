@@ -1,0 +1,315 @@
+function createLawSearch(corpus) {
+  const simplify = (text) => text.normalize("NFKC").replace(/[\s　]/gu, "");
+  const numberPattern = "[〇零一二三四五六七八九十百千万0-9]+";
+  const articlePattern = `(${numberPattern})条((?:の${numberPattern})*)`;
+  const numerals = "〇一二三四五六七八九";
+  const scales = { 十: 10, 百: 100, 千: 1000, 万: 10000 };
+  function numberOf(text) {
+    if (/^\d+$/u.test(text)) return Number(text);
+    let total = 0;
+    let digit = 0;
+    for (const char of text) {
+      if (scales[char]) {
+        total += (digit || 1) * scales[char];
+        digit = 0;
+      } else {
+        digit = Math.max(0, numerals.indexOf(char));
+      }
+    }
+    return total + digit;
+  }
+
+  function articleKey(main, suffix) {
+    return [main, ...suffix.split("の").filter(Boolean)].map(numberOf).join("_");
+  }
+
+  const segmenter = new Intl.Segmenter("ja", { granularity: "word" });
+  const commonWords = new Set([
+    "ある", "する", "できる", "なる", "よい", "場合", "条件", "規定", "教え", "いくら", "いつ",
+    "どれ", "どこ", "まで", "対象", "事項", "関係", "必要", "手続", "金額", "基準", "方法",
+    "適用", "され", "です", "ます", "どう", "とき", "役所", "使える", "使う", "どんな", "あります",
+    "ください", "について", "知り", "たい", "扱わ", "確認", "根拠", "ルール", "条文", "内容",
+    "個人的", "調べ", "調べもの", "基礎", "知識", "基礎知識", "初心者", "最初", "確かめる",
+    "目安", "どの", "よう", "決まる", "決ま", "簡単", "説明", "注意", "理由", "考え方",
+    "一般的", "仕組み", "中学生", "分かる", "検討", "判断", "家庭", "家庭で",
+    "ので", "しょう", "くだ", "さい", "てい",
+  ]);
+  const vocabulary = [
+    [/備品|物品|購入|買う|買え|買っ|買い/u, ["財産の買入れ", "物品", "買入れ"]],
+    [/入札.{0,12}(?:省|なし|せず|不要|使わ)|相見積もり/u, ["随意契約"]],
+    [/少額|小口/u, ["予定価格", "随意契約"]],
+    [/上限|いくら|金額|価格|何万円|限度|見込み額|予算額/u, ["予定価格"]],
+    [/立替|立て替/u, ["資金前渡"]],
+    [/分割払い/u, ["分割"]],
+    [/(?:歳出予算|翌年度).{0,16}繰(?:り)?越|歳出予算.{0,12}翌年度.{0,8}(?:使|使用)/u, ["繰越明許費", "翌年度において使用"]],
+    [/(?:応札|(?:入札|応札)者).{0,7}(?:ゼロ|なし|いない|ない)|誰も.{0,7}(?:入札|応札)/u, ["入札者がない", "入札者"]],
+  ];
+  const documents = corpus.laws.flatMap(({ units, ...law }) => units.map((unit) => {
+    const place = unit.table
+      ? `${unit.table} 第${unit.row}行`
+      : `第${unit.article.replace("_", "条の").replaceAll("_", "の").replace(/^(\d+)$/u, "$1条")}第${unit.paragraph}項${unit.item ? `第${unit.item.replaceAll("_", "の")}号` : ""}${unit.subitem ? `（細目 ${unit.subitem}）` : ""}`;
+    return { ...unit, law, place, id: `source-${law.id}-${unit.table ? `table-${unit.table}-${unit.row}` : `${unit.article}-${unit.paragraph}-${unit.item ?? 0}-${unit.subitem ?? 0}`}`,
+      searchable: simplify([unit.caption, unit.table, unit.category, unit.text].filter(Boolean).join(" ")) };
+  }));
+
+  function plainTerms(query) {
+    return [...segmenter.segment(query)]
+      .map(({ segment }) => segment)
+      .filter((word) => word.length >= 2 && /[\p{L}]/u.test(word) && !commonWords.has(word));
+  }
+
+  function termList(query) {
+    const expanded = vocabulary.flatMap(([pattern, terms]) => pattern.test(query) ? terms : []);
+    const joined = [...query.matchAll(/[一-龯]{2,12}/gu)].map(([word]) => word).filter((word) => !commonWords.has(word));
+    return [...new Set([...plainTerms(query), ...expanded, ...joined])];
+  }
+
+  function findArticleReferences(text) {
+    const pattern = new RegExp(`(地方自治法施行令|地方自治法|同法|法)?第${articlePattern}(?:第(${numberPattern})項)?(?:第(${numberPattern})号)?`, "gu");
+    return [...text.matchAll(pattern)].filter((match) => {
+      if (match[1] === "地方自治法" || match[1] === "地方自治法施行令") return true;
+      const preceding = text.slice(text.lastIndexOf("。", match.index - 1) + 1, match.index);
+      if (match[1] === "同法") return false;
+      if (match[1] === "法") return !/[\p{L}0-9]$/u.test(preceding) || /[のるづき従し]/u.test(preceding.at(-1));
+      return !/(?:法|法律|令|条例|規則)(?:（[^）]*）)?$/u.test(preceding);
+    }).map(([, law, main, suffix, paragraph, item]) => ({
+      law: law === "法" ? "地方自治法" : law,
+      article: articleKey(main, suffix), paragraph: paragraph && String(numberOf(paragraph)), item: item && String(numberOf(item)),
+    }));
+  }
+
+  function search(rawQuery) {
+    const fullQuery = simplify(rawQuery);
+    const substantiveSentences = fullQuery.split(/(?<=[。！？?])/u).filter((part) => !(
+      /^(?:自治体の.+を調べています|(?:実務の)?確認です|(?:起案前の)?下調べです|事務を引き継いだので確認しています|(?:条文|根拠)を確認したいです|(?:確認先|根拠(?:になる国のルール)?)も?知りたいです)[。！？?]?$/u.test(part)
+    ));
+    const query = substantiveSentences.join("") || fullQuery;
+    const terms = termList(query);
+    const wantsAmount = /いくら|上限|金額|限度|何万円|何円/u.test(query);
+    const amount = wantsAmount || /見込み額|予定価格|少額/u.test(query);
+    const procedure = /手続|方法|どう|何を|誰が|書類/u.test(query);
+    const timing = /いつ|期限|締切|何日|何月|までに|時期/u.test(query);
+    const asksQuotes = /見積/u.test(query) && /何(?:社|人|通|件|者)|必要|省略|見積.{0,12}数|一社|1社|部数/u.test(query);
+    const missingBidder = /(?:入札者|応札者)(?:は|が)?(?:一(?:人|社|者)も|全く)?(?:いない|いません|ない|ありません|なし|0(?:人|社|者)?|ゼロ)|応札(?:は|が)?(?:ゼロ|0(?:件|者|社)?|なし)|誰(?:一人として|も).{0,12}(?:応札|入札)/u.test(query);
+    const individualBidder = /一社|1社|特定の会社|候補にしていた|依頼した事業者|参加予定/u.test(query);
+    const bidderWithdrawal = /(?:入札|応札|随意契約|随契)/u.test(query) &&
+      /参加(?:しなかっ|してい|せず)|応札(?:しなかっ|してい|しない|を取りやめ)|辞退|会社が来(?:なかっ|ません)/u.test(query);
+    const ambiguousNonParticipation = bidderWithdrawal && (individualBidder || !missingBidder);
+    const hasPublicPurchaseContext = /自治体|地方公共団体|自治法|地方公務|役所|庁舎|庁用|公共|財産|契約|備品|物品|調達|発注|入札|予定価格|少額|歳出|予算/u.test(query);
+    const leasePrice = /賃貸借|賃借|リース|借り|借入れ/u.test(query) &&
+      /年額|年単位|単年度分/u.test(query) && /総額|全期間|契約全体|全契約期間/u.test(query);
+    const purchasePrice = hasPublicPurchaseContext && amount && !leasePrice &&
+      /購入|買入れ|買い入れ|買う/u.test(query);
+    const settlementTiming = /決算/u.test(query) && /議会/u.test(query) &&
+      (timing || /どの会議|次の予算/u.test(query));
+    const carriesBudget = /予算|経費|支出/u.test(query) &&
+      /翌(?:会計)?年度|来年度|次の年度|年度をまた/u.test(query);
+    const exact = new RegExp(`^(?:地方自治法施行令|施行令|地方自治法)?第?${articlePattern}(?:第(${numberPattern})項)?(?:第(${numberPattern})号)?$`, "u").exec(query);
+    const orderQuery = query.startsWith("施行令") || query.startsWith("地方自治法施行令");
+    const frequencies = new Map(terms.map((term) => [term, documents.filter(({ searchable }) => searchable.includes(term)).length]));
+    const score = (doc) => terms.reduce((sum, term) => {
+      const count = frequencies.get(term);
+      if (!count || !doc.searchable.includes(term)) return sum;
+      const heading = simplify([doc.caption, doc.category].filter(Boolean).join(""));
+      return sum + Math.log1p(documents.length / count) * (heading.includes(term) ? 1.35 : 1);
+    }, 0);
+    const scores = new Map(documents.map((doc) => {
+      const lexical = score(doc);
+      const priceCondition = /予定価格/u.test(doc.text) && /別表|範囲内|額を超え/u.test(doc.text);
+      const amountQuestion = amount && lexical > 0 && (priceCondition || (doc.table && /万円/u.test(doc.text)));
+      return [doc, lexical + (amountQuestion ? 7 : 0)];
+    }));
+    const byRelevance = (a, b) => scores.get(b) - scores.get(a);
+    const textMatch = documents.filter((doc) => scores.get(doc) > 0)
+      .sort(byRelevance);
+    if (exact) {
+      const [, main, suffix, paragraph, item] = exact;
+      const unit = articleKey(main, suffix);
+      const matches = documents.filter((doc) => doc.article === unit &&
+        (!paragraph || doc.paragraph === String(numberOf(paragraph))) &&
+        (!item || doc.item === String(numberOf(item))) &&
+        (orderQuery ? doc.law.title.endsWith("施行令") : !query.startsWith("地方自治法") || doc.law.title === "地方自治法"));
+      return { evidence: matches.map((doc) => ({ doc })), points: [], gaps: [] };
+    }
+
+    const legalQuestion = /[？?]|か[。！!]?$|(?:です|ます|でしょう)か|いくら|いつ|上限|条件|どう|教え|知りたい|調べ|説明|必要|できる|少額/u.test(query);
+    const best = textMatch[0];
+    const originalTerms = [...new Set(plainTerms(query))];
+    const hasExpansion = vocabulary.some(([pattern]) => pattern.test(query));
+    const covered = originalTerms.filter((term) => best?.searchable.includes(term)).length;
+    const strongHeading = originalTerms.some((term) => term.length >= 3 && simplify(best?.caption ?? "").includes(term));
+    const provision = (law, article, paragraph, item) => documents.find((doc) => (
+      doc.law.id === law && doc.article === article && doc.paragraph === paragraph && doc.item === item
+    ));
+    const act = "322AC0000000067";
+    const order = "322CO0000000016";
+    const localQuoteWarning = "見積先の数や見積書の要否は、表示した国の根拠から確認できません。対象自治体の規則や事務要領を確認してください。";
+    if (ambiguousNonParticipation) {
+      return {
+        evidence: [], points: [],
+        gaps: ["参加しなかった業者がいるのか、入札者が一人もいなかったのかを区別できませんでした。入札結果を確認し、該当する状況を入力してください。"],
+      };
+    }
+    const targeted = (missingBidder ? provision(order, "167_2", "1", "8") : null) ??
+      (leasePrice || purchasePrice ? provision(order, "167_2", "1", "1") : null) ??
+      (settlementTiming ? provision(act, "233", "3") : null) ??
+      (carriesBudget ? provision(act, "220", "3") : null);
+    const hasContextualExpansion = hasExpansion && hasPublicPurchaseContext;
+    const personalQuestion = /家庭|個人的|中学生|基礎知識|初心者/u.test(query) &&
+      !hasPublicPurchaseContext && !targeted;
+    if (!targeted && (personalQuestion || !best || scores.get(best) < 2 ||
+        (legalQuestion && !hasContextualExpansion && !strongHeading && covered < 2))) {
+      return asksQuotes
+        ? { evidence: [], points: [], gaps: [localQuoteWarning], local: true }
+        : { evidence: [], points: [], gaps: [] };
+    }
+    const evidence = [];
+    function add(doc, via) {
+      if (doc && !evidence.some((entry) => entry.doc === doc)) evidence.push({ doc, via });
+    }
+    const candidates = textMatch.filter((doc) => scores.get(doc) >= Math.max(2, (scores.get(best) ?? 0) * 0.55));
+    const purchaseRow = purchasePrice && documents.find((doc) => doc.law.id === order &&
+      doc.table === "別表第五" && doc.category?.includes("財産の買入れ"));
+    const relevantRow = purchaseRow || candidates.find((doc) => doc.table && doc.category &&
+      terms.some((term) => term.length >= 3 && simplify(doc.category).includes(term)));
+    const rowReference = relevantRow && findArticleReferences(relevantRow.relatedArticle ?? "")[0];
+    const tableRule = rowReference && documents.filter((doc) => doc.law === relevantRow.law &&
+      doc.article === rowReference.article && doc.text.includes(relevantRow.table)).sort(byRelevance)[0];
+    const emptyBid = terms.includes("入札者がない")
+      ? textMatch.find((doc) => doc.law.title === "地方自治法施行令" && doc.item && doc.text.includes("入札者がない"))
+      : null;
+    const primary = targeted ?? emptyBid ?? tableRule ?? best;
+    const mainMatch = primary.law.title === "地方自治法" && primary.article ? primary : null;
+    add(primary);
+
+    const gaps = new Set();
+    function resolveReferences(doc) {
+      const previous = /前項(?:第([〇零一二三四五六七八九十百千万0-9]+)号)?/u.exec(doc.text);
+      if (doc.article && previous && Number(doc.paragraph) > 1) {
+        const item = previous[1] && String(numberOf(previous[1]));
+        add(documents.find((candidate) => candidate.law === doc.law && candidate.article === doc.article &&
+          candidate.paragraph === String(Number(doc.paragraph) - 1) && candidate.item === item), doc);
+      }
+      for (const ref of findArticleReferences(doc.text)) {
+        const law = ref.law && ref.law !== "同法" ? ref.law : doc.law.title;
+        const matches = documents.filter((candidate) => candidate.law.title === law && candidate.article === ref.article &&
+          (!ref.paragraph || candidate.paragraph === ref.paragraph) && (!ref.item || candidate.item === ref.item));
+        if (!matches.length) continue;
+        const [match] = matches.sort(byRelevance);
+        add(match, doc);
+      }
+      for (const [name] of doc.text.matchAll(new RegExp(`別表(?:第${numberPattern})?`, "gu"))) {
+        const rows = documents.filter((candidate) => candidate.law === doc.law && candidate.table &&
+          simplify(candidate.table) === name);
+        const categoryMatch = purchaseRow && rows.includes(purchaseRow) ? purchaseRow
+          : rows.filter((row) => terms.some((term) => simplify(row.category).includes(term))).sort(byRelevance)[0];
+        if (categoryMatch) {
+          const relevantRows = rows.filter((candidate) => candidate.category === categoryMatch.category);
+          for (const row of relevantRows) add(row, doc);
+          const municipalDefinition = rows.find((row) => /市町村（[^）]+以下この表において同じ/u.test(row.text));
+          if (municipalDefinition && relevantRows.some((row) => /^市町村[\s　]/u.test(row.text))) {
+            add(municipalDefinition, doc);
+          }
+        } else {
+          gaps.add(`${doc.law.title}の${name}で該当する行を特定できませんでした。`);
+        }
+      }
+      if (/(?:総務省令|内閣府令|総務省令等)で定め/u.test(doc.text)) {
+        gaps.add("省令に委ねられた事項は、参照先の省令を確認してください。");
+      }
+    }
+
+    if (primary.law.title === "地方自治法施行令" && primary.article) {
+      const parent = documents.find((doc) => doc.law === primary.law && doc.article === primary.article &&
+        doc.paragraph === primary.paragraph && !doc.item);
+      add(parent, primary);
+      if (parent) resolveReferences(parent);
+    }
+
+    if (carriesBudget) add(provision(act, "213", "1"), primary);
+    if (mainMatch) {
+      const delegate = documents.filter((candidate) => candidate.law.title === mainMatch.law.title && candidate.article === mainMatch.article &&
+        /政令.{0,20}(?:定め|委任)/u.test(candidate.text)).sort(byRelevance)[0];
+      if (delegate) {
+        add(delegate, mainMatch);
+        const order = documents.filter((doc) => doc.law.title === "地方自治法施行令" && doc.article && !doc.item &&
+          findArticleReferences(doc.text).some((ref) => ref.law === "地方自治法" && ref.article === delegate.article &&
+            (!ref.paragraph || ref.paragraph === delegate.paragraph))).sort(byRelevance)[0];
+        if (order) {
+          add(order, delegate);
+          const items = documents.filter((doc) => doc.law === order.law && doc.article === order.article &&
+            doc.paragraph === order.paragraph && doc.item && scores.get(doc) > 0).sort(byRelevance);
+          if (items.length) add(items[0], order);
+        } else {
+          gaps.add("政令に委ねられた条件の参照先を特定できませんでした。");
+        }
+      }
+    }
+
+    if (!legalQuestion && !tableRule) {
+      for (const candidate of candidates.slice(0, 8)) add(candidate);
+    }
+    resolveReferences(primary);
+    if (primary.item) {
+      const conditions = documents.filter((doc) => doc.law === primary.law && doc.article === primary.article &&
+        Number(doc.paragraph) === Number(primary.paragraph) + 1 && !doc.item &&
+        [...doc.text.matchAll(new RegExp(`前項第(${numberPattern})号`, "gu"))]
+          .some(([, number]) => String(numberOf(number)) === primary.item));
+      for (const condition of conditions) add(condition, primary);
+    }
+    if (mainMatch) {
+      const related = textMatch.find((doc) => {
+        const caption = doc.caption?.replace(/^（|）$/gu, "");
+        return doc.law === mainMatch.law && doc.article !== mainMatch.article &&
+          caption?.length >= 3 && mainMatch.text.includes(caption);
+      });
+      add(related, mainMatch);
+    }
+
+    const hasDomainTerms = terms.some((term) => frequencies.get(term) && term.length >= 2);
+    const points = (targeted || legalQuestion || tableRule) && (targeted || hasDomainTerms) ? evidence.filter(({ doc }) => {
+      if (doc.table) {
+        return Boolean(relevantRow) && (doc.category === relevantRow.category || /以下この表において同じ/u.test(doc.text));
+      }
+      if (doc.item && /次に掲げ/u.test(doc.text)) return false;
+      if (!doc.item && /次に掲げる場合とする。$/u.test(doc.text)) return false;
+      if (carriesBudget && doc.law.id === act && doc.article === "213") return true;
+      if (missingBidder && doc.law.id === order && doc.article === "167_2" && doc.paragraph === "2") return true;
+      if (timing) return doc === primary || /までに|以内に|経過した日|限り/u.test(doc.text);
+      return doc === primary || scores.get(doc) > 0 || evidence.some(({ via }) => via === doc) ||
+        (doc.article === primary.article && doc.law === primary.law && /前項第.{1,5}号/u.test(doc.text));
+    }).slice(0, 8).sort((a, b) => {
+      if (wantsAmount && Boolean(a.doc.table) !== Boolean(b.doc.table)) return a.doc.table ? -1 : 1;
+      if (procedure) {
+        const method = (entry) => /手続|方法|書面|通知|徴/u.test(entry.doc.text) ? 1 : 0;
+        return method(b) - method(a);
+      }
+      return 0;
+    }).map(({ doc }) => {
+      let text = doc.text;
+      if (doc.table) {
+        const definition = doc.category !== relevantRow?.category && /市町村（(.+?)。以下この表において同じ。?）/u.exec(text);
+        text = definition ? `表中の「市町村」は、${definition[1]}区分です。`
+          : text.replace(new RegExp(`(${numberPattern})万円`, "gu"), (_, number) => `${numberOf(number)}万円`);
+      }
+      const ceiling = /^.+?でその(予定価格)（(.+?)）が(別表.+?範囲内)において(.+?規則で定める額)を超えないものをするとき。$/u.exec(text);
+      if (ceiling) {
+        const [, price, exception, table, localLimit] = ceiling;
+        const exceptionText = exception.replace("貸借の契約にあつては、", "貸借の場合は、");
+        text = `${price}が、${localLimit}以下であることが条件です。規則で定める額は、${table}です。${exceptionText}を使います。`;
+      }
+      return { doc, text };
+    }) : [];
+    const local = points.some(({ text }) => /規則|条例|予定価格|長が定め/u.test(text));
+    if (amount && !points.some(({ text }) => /万円|円|金額|額以下|額を超え/u.test(text))) {
+      gaps.add("質問に対応する金額を収録法令から確認できませんでした。");
+    }
+    if (asksQuotes && !points.some(({ text }) => /見積/u.test(text))) {
+      gaps.add(localQuoteWarning);
+    }
+    return { evidence, points, gaps: [...gaps], local: local || asksQuotes };
+  }
+  return search;
+}
+
+if (typeof module !== "undefined") module.exports = { createLawSearch };

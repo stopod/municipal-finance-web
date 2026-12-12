@@ -1,0 +1,16 @@
+# Local secrets and user settings
+.env
+.env.*
+*.local
+*.pem
+*.pfx
+*.key
+.aws/
+.codex/
+.vscode/
+
+# Dependencies and local output
+node_modules/
+*.log
+.DS_Store
+Thumbs.db
