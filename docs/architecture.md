@@ -127,6 +127,12 @@ flowchart TD
 
 検索対象は同梱した地方自治法・施行令の本則と別表です。附則、他の法令、自治体の規則を調べる場合はリンク先の原文や対象自治体の資料を確認します。語句の補正と参照の解決には実装済みの規則を使うため、表現や参照の書き方によっては根拠を拾い切れない場合があります。
 
+## GitHub Pagesでの配信
+
+[配信ワークフロー](../.github/workflows/pages.yml)は、サイトで使うHTML・CSS・JavaScriptと法令データを成果物にまとめます。評価結果、開発文書、取り込みスクリプトは成果物に含めません。新しいページや画像を追加するときは、組み立てステップのファイル一覧も更新します。
+
+公開時は、リポジトリの **Settings → Pages → Source** で **GitHub Actions** を選び、**Actions → Deploy site to GitHub Pages → Run workflow** で `main` を指定します。ワークフローの手動実行が公開の起点です。[GitHubの公開元設定](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)
+
 ## 職員向け物品購入の下調べ
 
 [職員向け画面](../staff-procurement.html)は、検索の入口と少額随意契約の解説から開けます。国の根拠と参照版を `law-corpus.js` から取り出し、[秋田市の資料データ](../content/akita-procurement.js)に登録した規則・決裁規程と確認事項を表示します。[画面の処理](../staff-procurement.js)は案件の日付をフォームから読み、根拠と未確認事項から確認メモを組み立てます。案件の日付はページ内で保持し、利用者のコピー操作でメモを端末のクリップボードへ渡します。一般検索のURL入力とは別の流れです。
