@@ -1,0 +1,147 @@
+{
+  "summary": {
+    "set": "development",
+    "suite": "coverage",
+    "revisions": [
+      "322AC0000000067_20261203_508AC0000000027",
+      "322CO0000000016_20261001_508CO0000000274"
+    ],
+    "total": 7,
+    "passed": 6,
+    "review": 0,
+    "failureCounts": {
+      "missing_evidence": 1,
+      "missing_condition": 1
+    }
+  },
+  "results": [
+    {
+      "topic": "fiscal-year-calendar",
+      "query": "自治体の会計年度は何月に始まり、いつ終わりますか？",
+      "evidence": [
+        "322AC0000000067:208:1"
+      ],
+      "points": [
+        {
+          "reference": "322AC0000000067:208:1",
+          "text": "普通地方公共団体の会計年度は、毎年四月一日に始まり、翌年三月三十一日に終わるものとする。"
+        }
+      ],
+      "warnings": [],
+      "local": false,
+      "failures": [],
+      "review": []
+    },
+    {
+      "topic": "special-account-creation",
+      "query": "事業の収支を分けるため、自治体は何を根拠に特別会計を設置できますか？",
+      "evidence": [
+        "322AC0000000067:209:2"
+      ],
+      "points": [
+        {
+          "reference": "322AC0000000067:209:2",
+          "text": "特別会計は、普通地方公共団体が特定の事業を行なう場合その他特定の歳入をもつて特定の歳出に充て一般の歳入歳出と区分して経理する必要がある場合において、条例でこれを設置することができる。"
+        }
+      ],
+      "warnings": [],
+      "local": true,
+      "failures": [],
+      "review": []
+    },
+    {
+      "topic": "gross-budget",
+      "query": "総計予算主義では、自治体の収入と支出を全額予算に計上しますか？",
+      "evidence": [
+        "322AC0000000067:210:1"
+      ],
+      "points": [
+        {
+          "reference": "322AC0000000067:210:1",
+          "text": "一会計年度における一切の収入及び支出は、すべてこれを歳入歳出予算に編入しなければならない。"
+        }
+      ],
+      "warnings": [],
+      "local": false,
+      "failures": [],
+      "review": []
+    },
+    {
+      "topic": "budget-publication",
+      "query": "予算を議決した後、議長はいつまでに長に送り、長はいつ住民に公表しますか？",
+      "evidence": [
+        "322AC0000000067:219:1"
+      ],
+      "points": [
+        {
+          "reference": "322AC0000000067:219:1",
+          "text": "普通地方公共団体の議会の議長は、予算を定める議決があつたときは、その日から三日以内にこれを当該普通地方公共団体の長に送付しなければならない。"
+        }
+      ],
+      "warnings": [],
+      "local": false,
+      "failures": [
+        {
+          "category": "missing_evidence",
+          "detail": "322AC0000000067:219:2"
+        },
+        {
+          "category": "missing_condition",
+          "detail": "議決した予算の送付と公表"
+        }
+      ],
+      "review": []
+    },
+    {
+      "topic": "post-year-budget-amendment",
+      "query": "会計年度が終わった後に、その年度の予算を補正できますか？",
+      "evidence": [
+        "322CO0000000016:148:1"
+      ],
+      "points": [
+        {
+          "reference": "322CO0000000016:148:1",
+          "text": "予算は、会計年度経過後においては、これを補正することができない。"
+        }
+      ],
+      "warnings": [],
+      "local": false,
+      "failures": [],
+      "review": []
+    },
+    {
+      "topic": "expense-refund",
+      "query": "歳出を過払いした場合や資金前渡の精算残金は、どの経費に戻入しますか？",
+      "evidence": [
+        "322CO0000000016:159:1"
+      ],
+      "points": [
+        {
+          "reference": "322CO0000000016:159:1",
+          "text": "歳出の誤払い又は過渡しとなつた金額及び資金前渡又は概算払をした場合の精算残金を返納させるときは、収入の手続の例により、これを当該支出した経費に戻入しなければならない。"
+        }
+      ],
+      "warnings": [],
+      "local": false,
+      "failures": [],
+      "review": []
+    },
+    {
+      "topic": "revenue-refund",
+      "query": "歳入の過納金を払い戻すとき、どの歳入から戻出しますか？",
+      "evidence": [
+        "322CO0000000016:165_6:1"
+      ],
+      "points": [
+        {
+          "reference": "322CO0000000016:165_6:1",
+          "text": "歳入の誤納又は過納となつた金額を払い戻すときは、支出の手続の例により、これを当該収入した歳入から戻出しなければならない。"
+        }
+      ],
+      "warnings": [],
+      "local": false,
+      "failures": [],
+      "review": []
+    }
+  ]
+}

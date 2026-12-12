@@ -2,7 +2,8 @@
 [CmdletBinding()]
 param(
     [ValidatePattern('^\d{4}-\d{2}-\d{2}$')]
-    [string]$AsOf = '2026-12-12'
+    [string]$AsOf = '2026-12-12',
+    [string]$OutputPath = (Join-Path $PSScriptRoot '../content/law-corpus.js')
 )
 
 $ErrorActionPreference = 'Stop'
@@ -77,6 +78,5 @@ $laws = @(
     Get-LawCorpus '322CO0000000016'
 )
 $payload = @{ asOf = $AsOf; laws = $laws } | ConvertTo-Json -Depth 8 -Compress
-$output = Join-Path $PSScriptRoot '../content/law-corpus.js'
-Set-Content -LiteralPath $output -Value "const lawCorpus = $payload;" -Encoding utf8
+Set-Content -LiteralPath $OutputPath -Value "const lawCorpus = $payload;" -Encoding utf8
 $laws | ForEach-Object { "$($_.revision): $($_.units.Count) searchable units" }

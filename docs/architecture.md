@@ -1,5 +1,24 @@
 # 自治体財務会計の法令検索のアーキテクチャ
 
+少額随意契約へのLean 4導入は、[導入ロードマップ](lean-roadmap.md)にまとめる。
+
+### 根拠付き検索から条件確認へ
+
+検索結果に根拠条項が含まれると、契約の金額要件または予算の繰越のフォームを表示する。判定表は [Lean の定義と証明](../lean/FinanceRules.lean)から生成する。ブラウザーは入力した整数円の大小や、各事実の確認状態を判定表に照合する。法令の参照先と上限額は、e-Govから取得し確認した版にひもづけて別に管理する。
+
+```mermaid
+flowchart LR
+  Search["自然文検索・根拠条項"] --> Form["適用日・案件の事実・資料名"]
+  Form --> Version{"適用日に確認済みの版があるか"}
+  Version -->|ある| Check["入力を検証し判定表を参照"]
+  Version -->|ない| Missing["適用日と原文の確認を案内"]
+  Lean["Leanの仕様・証明"] --> Check
+  Sources["e-Gov固定版と別表"] --> Version
+  Check --> Result["条件の結果・不足情報・原文リンク"]
+```
+
+案件の入力はブラウザーのフォーム内に保持する。検索のURLや保存領域には含めない。参照版を更新するときは、[再検証手順](../specs/015-finance-search-and-verified-rules/verification.md)で判定に必要な条項の差分を確認する。
+
 この文書は、同梱しているローカル版の実装を説明します。機能の目的と完成条件は[機能仕様](../specs/002-grounded-law-search/spec.md)、実装方針は[基本設計](../specs/002-grounded-law-search/plan.md)、確認済みの入力例は[検証記録](../specs/002-grounded-law-search/verification.md)を参照してください。
 
 ## システムアーキテクチャ

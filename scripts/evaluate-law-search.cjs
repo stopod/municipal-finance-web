@@ -5,6 +5,9 @@ const { parseArgs } = require("node:util");
 const standardBenchmarks = require("../evaluation/benchmarks.cjs");
 const discoveryBenchmarks = require("../evaluation/discovery-benchmarks.cjs");
 const comparisonBenchmarks = require("../evaluation/comparison-benchmarks.cjs");
+const breadthBenchmarks = require("../evaluation/breadth-benchmarks.cjs");
+const coverageBenchmarks = require("../evaluation/coverage-benchmarks.cjs");
+const roadmapBenchmarks = require("../evaluation/roadmap-benchmarks.cjs");
 const expandedPrompts = require("../evaluation/expanded-prompts.cjs");
 const { generate } = require("../evaluation/generate.cjs");
 const { createLawSearch } = require("../law-search.js");
@@ -21,12 +24,15 @@ const { values } = parseArgs({
   },
 });
 assert.ok(["development", "holdout", "generated", "followup"].includes(values.set), "Use --set development, holdout, generated or followup");
-assert.ok(["original", "expanded", "discovery", "comparison"].includes(values.suite), "Use --suite original, expanded, discovery or comparison");
-const manualOnly = ["discovery", "comparison"].includes(values.suite);
+const manualSuites = { discovery: discoveryBenchmarks, comparison: comparisonBenchmarks,
+  breadth: breadthBenchmarks, coverage: coverageBenchmarks, roadmap: roadmapBenchmarks };
+const verifyCitedPoints = ["coverage", "roadmap"].includes(values.suite);
+assert.ok(["original", "expanded"].includes(values.suite) || Object.hasOwn(manualSuites, values.suite), "Unknown --suite");
+const manualOnly = Object.hasOwn(manualSuites, values.suite);
 assert.ok(values.suite !== "expanded" || values.set === "generated", "--suite expanded requires --set generated");
-assert.ok(!manualOnly || values.set !== "generated", "Discovery and comparison use manual questions");
-assert.ok(values.set !== "followup" || manualOnly, "--set followup requires a manual-question suite");
-const benchmarks = { discovery: discoveryBenchmarks, comparison: comparisonBenchmarks }[values.suite] ?? standardBenchmarks;
+assert.ok(!manualOnly || values.set !== "generated", "This suite uses manual questions");
+assert.ok(values.set !== "followup" || ["discovery", "comparison", "roadmap"].includes(values.suite), "This suite has no followup set");
+const benchmarks = manualOnly ? manualSuites[values.suite] : standardBenchmarks;
 const count = Number(values.count);
 assert.ok(Number.isSafeInteger(count) && count > 0, "Use a positive integer for --count");
 const corpusSource = readFileSync(join(__dirname, "../content/law-corpus.js"), "utf8").trim();
@@ -51,6 +57,23 @@ function evaluate(benchmark, query) {
   function flag(category, detail) { failures.push({ category, detail }); }
   for (const reference of benchmark.required ?? []) {
     if (!evidence.includes(reference)) flag("missing_evidence", reference);
+    else if (verifyCitedPoints && !points.some((point) => point.reference === reference)) {
+      flag("missing_cited_point", reference);
+    }
+    if (values.suite === "roadmap") {
+      const doc = answer.evidence.find((entry) => documentId(entry.doc) === reference)?.doc;
+      if (doc && (!doc.law.effective || doc.law.effective > corpus.asOf ||
+        doc.law.url !== `https://laws.e-gov.go.jp/law/${doc.law.id}/${doc.law.revision.slice(doc.law.id.length + 1)}`)) {
+        flag("missing_edition", reference);
+      }
+    }
+  }
+  if (verifyCitedPoints && warnings.some((warning) =>
+    !benchmark.allowsDelegationGap || !warning.startsWith("省令に委ねられた事項"))) {
+    flag("unexpected_warning", warnings.join("、"));
+  }
+  if (benchmark.localDocument && !answer.localChecks?.some((check) => check.includes(benchmark.localDocument))) {
+    flag("missing_local_document", benchmark.localDocument);
   }
   for (const [label, expectation] of Object.entries(benchmark.conditions ?? {})) {
     if (!expectation.test(text)) flag("missing_condition", label);
@@ -71,7 +94,8 @@ function evaluate(benchmark, query) {
       !failures.some(({ category }) => category === "missing_evidence")) {
     review.push("原文と回答を照合し、条件漏れか表現の違いか確認");
   }
-  return { topic: benchmark.id, query, evidence, points, warnings, local: Boolean(answer.local), failures, review };
+  return { topic: benchmark.id, query, evidence, points, warnings, local: Boolean(answer.local),
+    ...(verifyCitedPoints ? { localChecks: answer.localChecks ?? [] } : {}), failures, review };
 }
 
 const registered = benchmarks.flatMap(({ development, holdout, followup = [] }) => [...development, ...holdout, ...followup]);

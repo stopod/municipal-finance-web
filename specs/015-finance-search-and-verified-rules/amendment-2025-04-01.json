@@ -1,0 +1,76 @@
+{
+  "before": "2025-03-31",
+  "after": "2025-04-01",
+  "changes": [
+    {
+      "rule": "contract-amount",
+      "changedSources": [
+        {
+          "label": "地方自治法施行令 別表第五",
+          "before": "322CO0000000016_20250328_507CO0000000094",
+          "after": "322CO0000000016_20250401_507CO0000000153",
+          "status": "changed",
+          "searchTopics": [
+            "purchase-cap"
+          ]
+        }
+      ]
+    },
+    {
+      "rule": "budget-carryover",
+      "changedSources": []
+    }
+  ],
+  "ceilingBefore": {
+    "一　工事又は製造の請負": {
+      "prefecture-or-designated": "2500000",
+      "municipality": "1300000"
+    },
+    "二　財産の買入れ": {
+      "prefecture-or-designated": "1600000",
+      "municipality": "800000"
+    },
+    "三　物件の借入れ": {
+      "prefecture-or-designated": "800000",
+      "municipality": "400000"
+    },
+    "四　財産の売払い": {
+      "prefecture-or-designated": "500000",
+      "municipality": "300000"
+    },
+    "五　物件の貸付け": {
+      "prefecture-or-designated": "300000",
+      "municipality": "300000"
+    },
+    "六　前各号に掲げるもの以外のもの": {
+      "prefecture-or-designated": "1000000",
+      "municipality": "500000"
+    }
+  },
+  "ceilingAfter": {
+    "一　工事又は製造の請負": {
+      "prefecture-or-designated": "4000000",
+      "municipality": "2000000"
+    },
+    "二　財産の買入れ": {
+      "prefecture-or-designated": "3000000",
+      "municipality": "1500000"
+    },
+    "三　物件の借入れ": {
+      "prefecture-or-designated": "1500000",
+      "municipality": "800000"
+    },
+    "四　財産の売払い": {
+      "prefecture-or-designated": "1000000",
+      "municipality": "500000"
+    },
+    "五　物件の貸付け": {
+      "prefecture-or-designated": "500000",
+      "municipality": "300000"
+    },
+    "六　前各号に掲げるもの以外のもの": {
+      "prefecture-or-designated": "2000000",
+      "municipality": "1000000"
+    }
+  }
+}

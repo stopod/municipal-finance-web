@@ -1,15 +1,23 @@
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
+const coverageTopics = require("../evaluation/coverage-benchmarks.cjs");
+const roadmapTopics = require("../evaluation/roadmap-benchmarks.cjs");
 
 const root = path.resolve(__dirname, "..");
 const baseline = "specs/004-law-search-evaluation";
 const discovery = "specs/009-finance-question-discovery";
+const breadth = "specs/012-question-catalog-balance";
+const coverage = "specs/014-finance-topic-coverage";
+const roadmap = "specs/015-finance-search-and-verified-rules";
 const reports = [
   ...["development-after", "holdout-recheck", "generated-after", "generated-fresh",
     "generated-final", "expanded-recheck", "expanded-fresh-v2"].map((name) => `${baseline}/${name}.json`),
   ...["discovery", "comparison"].flatMap((suite) => ["development", "holdout", "followup"]
     .map((set) => `${discovery}/${suite}-${set}-final.json`)),
+  ...["development", "holdout"].map((set) => `${breadth}/${set}-final.json`),
+  ...["development", "holdout"].map((set) => `${coverage}/${set}-verified.json`),
+  ...["development", "holdout"].map((set) => `${roadmap}/${set}-verified.json`),
 ];
 
 const groups = [
@@ -34,12 +42,27 @@ const groups = [
     ["settlement-deadline", "決算の議会認定"], ["settlement-documents", "決算の提出書類"],
     ["accounts-close", "出納閉鎖日"], ["cash-keeping", "歳計現金の保管"],
     ["after-close", "出納閉鎖後の収入・支出"], ["close-and-pay", "出納閉鎖日と支出年度"],
+    ["shortfall", "歳入不足と翌年度歳入の繰上充用"],
   ]],
   ["財産・基金", [
     ["surplus", "歳計剰余金"], ["fund", "基金の設置"], ["public-property", "行政財産"],
     ["public-private-property", "行政財産と普通財産"], ["property-use-fee", "行政財産の使用許可・使用料"],
+    ["municipal-property", "自治体財産の範囲"], ["discount-property", "財産の無償貸付・譲渡"],
+    ["property-officer", "物品担当職員による譲受け"],
   ]],
-  ["監査", [["audit-deadline", "住民監査請求"], ["two-deadlines", "住民監査請求と出納閉鎖の期限"]]],
+  ["債権・公金管理", [
+    ["debt-demand", "債権の督促"], ["debt-stop", "徴収停止"], ["debt-extension", "履行延期・分割"],
+    ["funds-private-restriction", "私人による公金取扱いの制限"], ["funds-remittance", "受託者の公金払込み"],
+    ["funds-outsourced-payments", "公金の支出事務の委託"],
+    ["funds-collection-notice", "受託者が収納するときの納入通知"],
+    ["funds-advance-to-agent", "支出を委託した相手への資金交付"],
+    ["debt-waiver", "徴収停止と債権免除"],
+  ]],
+  ["監査", [
+    ["audit-deadline", "住民監査請求"], ["two-deadlines", "住民監査請求と出納閉鎖の期限"],
+    ["cash-audit", "現金出納の例月検査"], ["bank-inspection", "指定金融機関等の検査"],
+    ["bank-correction", "金融機関等の検査後の措置"],
+  ]],
   ["前提確認・対象外の例", [
     ["ambiguous-bid", "応札状況の確認"], ["out-of-scope", "収録外"], ["independent-outside", "収録外の言い換え"],
     ["private-context", "民間や家庭の契約"],
@@ -56,31 +79,50 @@ const existing = [
   ["settlement-documents", "役所の決算を議会に出すときにどんな書類が必要ですか？"],
 ];
 
-const topics = new Map(groups.flatMap(([, entries]) => entries.map(([id]) => [id, []])));
+const roadmapGenres = { "予算・繰越": "予算・繰越", "収入": "収入・支出", "支出": "収入・支出",
+  "契約": "契約・随意契約", "決算・出納": "決算・出納", "財産・基金": "財産・基金",
+  "債権・公金管理": "債権・公金管理", "監査": "監査" };
+for (const { id, genre, title } of [...coverageTopics,
+  ...roadmapTopics.map((topic) => ({ ...topic, genre: roadmapGenres[topic.field] }))]) {
+  const group = groups.find(([name]) => name === genre);
+  assert.ok(group, `ジャンルがありません: ${genre}`);
+  group[1].push([id, title]);
+}
+const entries = groups.flatMap(([, entries]) => entries);
+const topics = new Map(entries.map(([id]) => [id, []]));
+assert.equal(entries.length, topics.size, "論点IDが重複しています");
 const questions = new Set();
-function add(topic, query) {
+const handWritten = new Set();
+function add(topic, query, curated) {
   assert.ok(topics.has(topic), `質問集の分類がありません: ${topic}`);
   assert.ok(typeof query === "string" && query.trim() && query.length <= 200, "質問文が空か長すぎます");
+  if (curated) handWritten.add(query);
   if (questions.has(query)) return;
   questions.add(query);
   topics.get(topic).push(query);
 }
 
-for (const [topic, query] of existing) add(topic, query);
+for (const [topic, query] of existing) add(topic, query, true);
 for (const filename of reports) {
   const report = JSON.parse(fs.readFileSync(path.join(root, filename), "utf8"));
   assert.equal(report.summary.total, report.results.length, filename);
   assert.equal(report.summary.passed, report.summary.total, filename);
   for (const { topic, query, failures } of report.results) {
     assert.deepEqual(failures, [], filename);
-    add(topic, query);
+    add(topic, query, report.summary.set !== "generated");
   }
 }
 
 const catalog = {
   total: questions.size,
   groups: groups.map(([title, entries]) => ({
-    title, topics: entries.map(([id, title]) => ({ title, questions: topics.get(id) })),
+    title,
+    topics: entries.map(([id, title]) => {
+      const questions = topics.get(id);
+      const curated = questions.filter((query) => handWritten.has(query));
+      const representative = curated.find((query) => /[?？]|ですか。?$|知りたい|教えて/u.test(query)) ?? curated[0] ?? questions[0];
+      return { title, questions, curated, representative };
+    }),
   })),
 };
 assert.ok(catalog.groups.every(({ topics }) => topics.every(({ questions }) => questions.length)));

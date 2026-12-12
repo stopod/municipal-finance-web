@@ -77,10 +77,20 @@ const { setTimeout: delay } = require("node:timers/promises");
       return result.result.value;
     }
     const cases = [
+      ["自治体の債権の履行期限を過ぎたら、期限を指定して督促するのですか？", "債権",
+        ["第240条第2項", "第171条第1項", "第231条の3第1項"], ["履行期限までに履行しない", "期限を指定"]],
+      ["当初予算案の提出期限を確認したい。指定都市の期限と、それ以外の市町村の期限を比べたい。", "年度開始前",
+        ["第211条第1項"], ["三十日", "二十日"]],
+      ["指定金融機関を選ぶのに議会の議決が必要ですか。都道府県と市町村で義務は同じですか？", "都道府県",
+        ["第168条第1項", "第168条第2項"], ["議会の議決", "市町村"]],
+      ["指定公金事務取扱者には公金を扱った帳簿を記載・保存する義務がありますか？", "指定公金事務取扱者",
+        ["第243条の2の2第1項"], ["帳簿を備え付け", "保存"]],
+      ["予算を議決した後、議長はいつまでに長に送り、長はいつ住民に公表しますか？", "予算",
+        ["第219条第1項", "第219条第2項"], ["三日以内", "直ちに", "要領を住民に公表"]],
       ["備品を買うときに入札を省ける金額はいくらですか", "別表第五", ["第234条第2項","第167条の2第1項第1号","別表第五"], ["300万円", "150万円", "規則で定める額"]],
       ["消耗品の購入で、見込み額が小さいときは随意契約で発注できますか", "予定価格", ["第234条第2項","第167条の2第1項第1号","別表第五"], ["貸借の場合", "規則で定める額"]],
       ["役所の決算はいつ議会の認定を受けますか","決算", ["第233条第3項","第145条第2項"], ["監査委員", "議会"]],
-      ["予算を年度内に使い切れない場合、翌年度への繰越はできますか","翌年度", ["第220条第3項","第213条第1項"], ["ただし", "避けがたい事故"]],
+      ["予算を年度内に使い切れない場合、翌年度への繰越はできますか？","翌年度", ["第220条第3項","第213条第1項","第150条第3項","第146条第2項"], ["ただし", "避けがたい事故","五月三十一日までに繰越計算書"]],
       ["随意契約で事務用の机を買う場合、見積書は何社必要ですか？","予定価格", ["第167条の2第1項第1号"], ["規則で定める額"]],
       ["宇宙旅行の保険はどう適用されますか", null, [], []],
       ["業者が入札に参加しなかった場合はどうやって契約する？", null, [], []],
@@ -101,9 +111,12 @@ const { setTimeout: delay } = require("node:timers/promises");
       ["入札保証金と契約保証金の違い", "入札保証金", ["第167条の7第1項","第167条の16第1項"], ["入札に参加しようとする者","契約を締結する者"]],
       ["住民監査請求の期限と出納閉鎖日をそれぞれ教えてください。", "一年を経過", ["第242条第2項","第235条の5第1項"], ["正当な理由","五月三十一日"]],
       ["民間同士の契約で契約保証金は法律上必要ですか？", null, [], []],
+      ["徴収停止をした債権は消えますか。取立ての停止と、履行延期後の債権免除の根拠を比較したい。", "保全及び取立て", ["第171条の5第1項","第171条の7第1項"], ["十年を経過","弁済することができる見込みがない"]],
       ["　", null, [], []],
     ];
     const catalogSamples = [
+      ["監査委員から勧告を受けたら、自治体は措置を取って監査委員へ通知する義務がありますか？", true, false],
+      ["歳入の過納金を払い戻すとき、どの歳入から戻出しますか？", true, false],
       ["備品を買うときに入札を省ける金額はいくらですか", true, true],
       ["入札者が一人もいない場合に随意契約へ進めますか？", true, false],
       ["予算を年度内に使い切れない場合、翌年度への繰越はできますか", true, false],
@@ -112,6 +125,8 @@ const { setTimeout: delay } = require("node:timers/promises");
       ["自治体の会計管理者が支出するとき、長の命令のほかに何を確認する必要がありますか。", true, false],
       ["行政財産と普通財産の貸付けの違い", true, false],
       ["住民監査請求の期限と出納閉鎖日をそれぞれ教えてください。", true, false],
+      ["自治体の債権の履行期限を過ぎたら、期限を指定して督促するのですか？", true, false],
+      ["指定公金事務取扱者が受け取った歳入を、内訳とともに払い込む手続はどの条文にありますか。", true, false],
       ["民間同士の契約で契約保証金は法律上必要ですか？", false, false],
     ];
     const page = pathToFileURL(resolve("index.html")).href;
@@ -144,10 +159,13 @@ const { setTimeout: delay } = require("node:timers/promises");
       const questionCount = await evaluate("questionCatalog.total");
       assert.ok(questionCount >= 2018);
       assert.equal(await evaluate(`document.querySelector("#question-count").textContent`), `全${questionCount.toLocaleString("ja")}問`);
-      assert.equal(await evaluate(`document.querySelectorAll("#question-catalog > details").length`), 7);
+      assert.equal(await evaluate(`document.querySelectorAll("#question-catalog > details").length`), 8);
       assert.equal(await evaluate(`document.querySelectorAll("#question-catalog a").length`), 0);
       await evaluate(`for (const details of document.querySelectorAll("#question-catalog details")) details.open = true;true`);
       await until(()=>evaluate(`document.querySelectorAll("#question-catalog a").length === ${questionCount}`));
+      assert.ok(await evaluate(`document.querySelectorAll(".question-spelling").length >= 2 &&
+        [...document.querySelectorAll(".question-alternatives")].some(details=>!details.open) &&
+        [...document.querySelectorAll(".question-topic")].every(topic=>topic.querySelector(":scope > ul").children.length===1)`));
       assert.ok(await evaluate(`(() => {
         const questions = new Set(questionCatalog.groups.flatMap(group=>group.topics.flatMap(topic=>topic.questions)));
         const links = [...document.querySelectorAll("#question-catalog a")];
@@ -209,7 +227,8 @@ const { setTimeout: delay } = require("node:timers/promises");
           limitations:document.querySelector("#limitations").textContent,
           source:[...document.querySelectorAll(".source")].map(n=>[n.querySelector("h4").textContent,n.querySelector("a[href^='https:']").href]),
           purchaseGuideVisible:!document.querySelector("#article-result").hidden,
-          local:!document.querySelector("#local-check").hidden
+          local:!document.querySelector("#local-check").hidden,
+          localText:document.querySelector("#local-check").textContent
         })`);
         assert.equal(state.width,width);
         assert.ok(state.scroll <= width);
@@ -218,6 +237,24 @@ const { setTimeout: delay } = require("node:timers/promises");
         for (const [,url] of state.source) sourceUrls.add(url);
         if (query.includes("備品") || query.includes("消耗品")) assert.ok(state.local);
         if (query.includes("何社")) assert.match(state.limitations,/見積先の数/);
+        if (query.startsWith("自治体の債権の履行期限を過ぎたら")) {
+          assert.equal(state.limitations, "");
+          assert.ok(!state.source.some(([title]) => title.includes("第240条第3項")));
+        }
+        if (query.startsWith("指定公金事務取扱者には")) {
+          assert.match(state.status,/確認できた範囲/);
+          assert.match(state.limitations,/省令/);
+          assert.ok(state.local);
+          assert.match(state.localText,/委託契約書/);
+        }
+        if (query.startsWith("当初予算案の提出期限")) {
+          assert.ok(state.local);
+          assert.match(state.localText,/提出日/u);
+        }
+        if (query === "予算を年度内に使い切れない場合、翌年度への繰越はできますか？") {
+          assert.equal(state.limitations, "");
+          assert.ok(!state.source.some(([title]) => title.includes("第220条第1項")));
+        }
         if (/参加しなかった|一社、入札に参加していません/u.test(query)) assert.match(state.limitations,/入札者が一人もいなかった/);
         if (lead) {
           assert.ok(state.answer[0].includes(lead),state.answer[0]);
@@ -229,6 +266,54 @@ const { setTimeout: delay } = require("node:timers/promises");
         if (!expectedRefs.length) assert.equal(state.purchaseGuideVisible,false);
         console.log(width+"×"+height, query.trim() || "空白", state.source.length+"件", "OK");
       }
+      await evaluate(`[...document.querySelectorAll(".examples a")].find(link=>link.textContent==="少額随意契約").click();true`);
+      await until(() => evaluate(`document.readyState === "complete" && document.querySelector("#query").value === "少額随意契約" &&
+        !document.querySelector("#article-result").hidden`));
+      function submitFinanceCheck(id, values) {
+        return evaluate(`(() => {
+          const form = document.getElementById(${JSON.stringify(id)});
+          form.closest("details").open = true;
+          for (const [key, value] of Object.entries(${JSON.stringify(values)})) form.elements[key].value = value;
+          form.requestSubmit();
+          const result = form.nextElementSibling;
+          return {text:result.textContent, links:[...result.querySelectorAll("a")].map(a=>a.href),
+            scroll:document.documentElement.scrollWidth};
+        })()`);
+      }
+      const contract = { category:"二　財産の買入れ", authority:"municipality", estimate:"1000000",
+        limit:"1000000", provenance:"契約規則・予定価格調書（検証用）" };
+      for (const [date, message, revision] of [
+        ["2025-03-31", /800,000円.*上限を超えています/u, "20250328_507CO0000000094"],
+        ["2025-04-01", /1,500,000円.*金額要件を満たします/u, "20250401_507CO0000000153"],
+        ["2026-12-12", /1,500,000円.*金額要件を満たします/u, "20261001_508CO0000000274"],
+        ["2026-12-13", /法令版で判定できません/u, null],
+      ]) {
+        const check = await submitFinanceCheck("contract-amount", { ...contract, date });
+        assert.match(check.text, message);
+        assert.ok(check.scroll <= width);
+        if (revision) {
+          assert.ok(check.links.some((url)=>url.includes(revision)));
+          assert.match(check.text, /予定価格調書/u);
+          for (const link of check.links) sourceUrls.add(link);
+        } else assert.equal(check.links.length, 0);
+      }
+      const notSatisfied = await submitFinanceCheck("contract-amount", { date:"2026-12-12", estimate:"1000001" });
+      assert.match(notSatisfied.text, /金額要件を満たしません/u);
+      await evaluate(`document.querySelector("#query").value="予算を年度内に使い切れない場合、翌年度への繰越はできますか？";
+        document.querySelector(".search-row button").click();true`);
+      await until(() => evaluate(`document.readyState === "complete" && Boolean(document.getElementById("budget-carryover"))`));
+      const carryover = await submitFinanceCheck("budget-carryover", {
+        date:"2026-12-12", expectedUnspent:"satisfied", budgetAuthorization:"satisfied",
+        commitment:"satisfied", provenance:"補正予算書・事故記録（検証用）",
+      });
+      assert.match(carryover.text, /繰越明許費.*入力上、要件に該当.*事故繰越し.*要件の確認が必要.*避けがたい事故/u);
+      assert.ok(carryover.scroll <= width);
+      assert.ok(carryover.links.some((url)=>url.includes("20261203_508AC0000000027")));
+      const accidents = await submitFinanceCheck("budget-carryover", {
+        expectedUnspent:"unsatisfied", unavoidable:"satisfied", unfinishedBecauseOfAccident:"satisfied",
+      });
+      assert.match(accidents.text, /繰越明許費.*該当しない要件あり.*事故繰越し.*入力上、要件に該当/u);
+      console.log(width+"×"+height, "Lean判定・改正前後・根拠リンク OK");
       await evaluate(`[...document.querySelectorAll(".examples a")].find(link=>link.textContent==="少額随意契約").click();true`);
       await until(() => evaluate(`document.readyState === "complete" && document.querySelector("#query").value === "少額随意契約" &&
         !document.querySelector("#article-result").hidden`));

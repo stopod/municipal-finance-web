@@ -31,6 +31,12 @@ main { padding-block: clamp(2rem, 7vw, 5rem); }
 .question-topic > summary { padding: .35rem 0; font-size: .85rem; }
 .question-group ul { margin: 0; padding: 0; list-style: none; }
 .question-group li { margin: 0; }
+.question-alternatives,
+.question-spelling { margin: .2rem 0 .5rem .5rem; }
+.question-alternatives > summary,
+.question-spelling > summary { color: #395b51; font-size: .8rem; }
+.question-alternatives > ul,
+.question-spelling > ul { padding-inline-start: .5rem; }
 .question-group a {
   display: block;
   padding: .45rem .5rem;
@@ -120,6 +126,21 @@ li { margin-block: .45rem; }
 ul, ol { padding-inline-start: 1.6rem; }
 .article-section a { overflow-wrap: anywhere; }
 .results .card, .results .answer { margin-block: 1rem; }
+.finance-check > summary { cursor: pointer; font-weight: 700; }
+.finance-check form { display: grid; gap: .85rem; max-width: 42rem; }
+.finance-check form label { display: block; margin-bottom: .25rem; }
+.finance-check form :is(input, select) {
+  width: 100%;
+  min-width: 0;
+  padding: .6rem .75rem;
+  font: inherit;
+  color: inherit;
+  background: white;
+  border: 1px solid #6a8279;
+  border-radius: .4rem;
+}
+.finance-check form button { justify-self: start; }
+.finance-check-result:not(:empty) { margin-top: 1rem; padding-top: .5rem; border-top: 1px solid #c8d7ce; }
 .source blockquote {
   margin: 0 0 1rem;
   border-inline-start: 2px solid #c8d7ce;

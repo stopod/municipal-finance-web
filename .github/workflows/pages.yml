@@ -32,9 +32,10 @@ jobs:
         run: |
           install -D -t site \
             index.html small-contract.html staff-procurement.html \
-            styles.css search.js law-search.js staff-procurement.js
+            styles.css search.js law-search.js staff-procurement.js finance-rule-inputs.js finance-rule-ui.js
           install -D -t site/content \
-            content/law-corpus.js content/akita-procurement.js content/question-catalog.js
+            content/law-corpus.js content/akita-procurement.js content/question-catalog.js \
+            content/finance-rule-tables.js content/finance-rule-sources.js
 
       - name: Upload site
         uses: actions/upload-pages-artifact@v4

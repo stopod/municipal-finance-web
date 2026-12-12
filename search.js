@@ -57,6 +57,68 @@ const questionFilter = document.querySelector("#question-filter");
 const questionCount = document.querySelector("#question-count");
 const questionNav = document.querySelector("#question-catalog");
 const normalizeQuestion = (text) => text.normalize("NFKC").toLocaleLowerCase("ja");
+const questionIdentity = (text) => normalizeQuestion(text).replace(/[\s。.!?！？]+$/u, "");
+
+function questionLink(question) {
+  const link = element("a", question);
+  link.href = `?${new URLSearchParams({ q: question })}#results-title`;
+  if (question === query) link.setAttribute("aria-current", "page");
+  return link;
+}
+
+function questionList(families, revealMatches) {
+  const list = element("ul");
+  for (const { primary, variants } of families) {
+    const item = element("li");
+    item.append(questionLink(primary));
+    if (variants.length) {
+      const disclosure = element("details");
+      disclosure.className = "question-spelling";
+      disclosure.open = revealMatches || variants.includes(query);
+      disclosure.append(element("summary", `表記違い（${variants.length}問）`));
+      const alternatives = element("ul");
+      for (const variant of variants) {
+        const choice = element("li");
+        choice.append(questionLink(variant));
+        alternatives.append(choice);
+      }
+      disclosure.append(alternatives);
+      item.append(disclosure);
+    }
+    list.append(item);
+  }
+  return list;
+}
+
+function renderTopicQuestions(disclosure, topic, revealMatches) {
+  const authored = new Set(topic.curated);
+  const spellings = new Map();
+  for (const question of topic.questions) {
+    const key = questionIdentity(question);
+    if (!spellings.has(key)) spellings.set(key, []);
+    spellings.get(key).push(question);
+  }
+  const families = [];
+  for (const forms of spellings.values()) {
+    const curated = forms.find((question) => question === topic.representative) ??
+      forms.find((question) => authored.has(question));
+    const primary = curated ?? forms[0];
+    families.push({ primary, variants: forms.filter((question) => question !== primary) });
+  }
+  const featured = families.find(({ primary }) => primary === topic.representative) ??
+    families.find(({ primary }) => authored.has(primary)) ?? families[0];
+  disclosure.append(questionList([featured], revealMatches));
+  const alternatives = families.filter((family) => family !== featured);
+  if (alternatives.length) {
+    const remainder = element("details");
+    remainder.className = "question-alternatives";
+    remainder.open = revealMatches || alternatives.some(({ primary, variants }) => primary === query || variants.includes(query));
+    const count = alternatives.reduce((sum, family) => sum + 1 + family.variants.length, 0);
+    remainder.append(element("summary", `検証した別の聞き方（${count.toLocaleString("ja")}問）`));
+    remainder.append(questionList(alternatives, revealMatches));
+    disclosure.append(remainder);
+  }
+}
 
 function renderQuestionCatalog() {
   const tokens = normalizeQuestion(questionFilter.value).trim().split(/s+/u).filter(Boolean);
@@ -64,6 +126,8 @@ function renderQuestionCatalog() {
     title,
     topics: topics.map((topic) => ({
       title: topic.title,
+      curated: topic.curated,
+      representative: topic.representative,
       questions: topic.questions.filter((question) => {
         if (!tokens.length) return true;
         const text = normalizeQuestion(`${title} ${topic.title} ${question}`);
@@ -80,27 +144,17 @@ function renderQuestionCatalog() {
   for (const group of groups) {
     const genre = element("details");
     genre.className = "question-group";
-    const tally = group.topics.reduce((count, topic) => count + topic.questions.length, 0);
-    genre.append(element("summary", `${group.title}（${tally.toLocaleString("ja")}問）`));
+    genre.append(element("summary", `${group.title}（${group.topics.length}論点）`));
     for (const topic of group.topics) {
       const disclosure = element("details");
       disclosure.className = "question-topic";
       const selected = topic.questions.includes(query);
       disclosure.open = revealMatches || selected;
       if (disclosure.open) genre.open = true;
-      disclosure.append(element("summary", `${topic.title}（${topic.questions.length.toLocaleString("ja")}問）`));
+      disclosure.append(element("summary", topic.title));
       function revealQuestions() {
-        if (!disclosure.open || disclosure.querySelector("ul")) return;
-        const list = element("ul");
-        for (const question of topic.questions) {
-          const link = element("a", question);
-          link.href = `?${new URLSearchParams({ q: question })}#results-title`;
-          if (question === query) link.setAttribute("aria-current", "page");
-          const item = element("li");
-          item.append(link);
-          list.append(item);
-        }
-        disclosure.append(list);
+        if (!disclosure.open || disclosure.children.length > 1) return;
+        renderTopicQuestions(disclosure, topic, revealMatches);
       }
       disclosure.addEventListener("toggle", revealQuestions);
       revealQuestions();
@@ -125,11 +179,16 @@ if (query?.trim()) {
   document.querySelector("#guide-title").textContent = "関連する解説";
   document.querySelector("#source-heading").hidden = !result.evidence.length;
   status.textContent = result.evidence.length
-    ? `根拠候補 ${result.evidence.length}件${result.points.length ? "" : "。この検索では要約を表示できません。"}`
+    ? `根拠候補 ${result.evidence.length}件${!result.points.length ? "。この検索では要約を表示できません。"
+      : result.gaps.length ? "。確認できた範囲の要点です。未確認の事項も参照してください。" : ""}`
     : "質問に対応する根拠を特定できませんでした。用語や条番号を変えるか、e-Govで関連法令を確認してください。";
   renderEvidence(result.evidence);
   renderAnswer(result.points);
+  renderFinanceRuleForms(result.points);
   localCheck.hidden = !result.local;
+  if (result.localChecks?.length) {
+    localCheck.querySelector("ul").replaceChildren(...result.localChecks.map((check) => element("li", check)));
+  }
   for (const gap of result.gaps) limitations.append(element("li", gap));
   limitations.hidden = !result.gaps.length;
 }
