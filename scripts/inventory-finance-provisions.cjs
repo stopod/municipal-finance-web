@@ -10,6 +10,30 @@ const corpusFile = resolve(__dirname, "../content/law-corpus.js");
 const corpus = JSON.parse(readFileSync(corpusFile, "utf8").trim().slice("const lawCorpus = ".length, -1));
 const financeAct = "322AC0000000067";
 const auditArticles = new Set(["195", "196", "197", "198", "198_2", "198_3", "198_4", "199", "199_2", "199_3", "200", "200_2", "201", "202"]);
+const facilityArticles = new Set(["244", "244_2", "244_3", "244_4"]);
+
+function provisionId(law, unit) {
+  return unit.article
+    ? [law.id, unit.article, unit.paragraph, unit.item, unit.subitem].filter(Boolean).join(":")
+    : [law.id, unit.table, unit.row].join(":");
+}
+
+function isCoreFinanceProvision(law, unit) {
+  if (unit.table === "別表第五") return true;
+  if (unit.scope !== "main") return false;
+  const [number, subdivision, further] = (unit.article ?? "").split("_").map(Number);
+  if (law.id === financeAct) {
+    return auditArticles.has(unit.article) || facilityArticles.has(unit.article) ||
+      (number >= 208 && number <= 243) || (number === 252 && subdivision >= 27 && subdivision <= 46);
+  }
+  return (number >= 138 && number <= 173 && unit.article !== "173_8") ||
+    (number === 174 && subdivision === 49 && further >= 21 && further <= 43);
+}
+
+module.exports = { corpus, provisionId, isCoreFinanceProvision };
+if (require.main === module) printInventory();
+
+function printInventory() {
 
 function buildRequirements(topics) {
   const requirements = new Map();
@@ -42,16 +66,10 @@ const lines = [
 for (const law of corpus.laws) {
   const articles = new Map();
   for (const unit of law.units) {
-    const number = Number(unit.article?.split("_")[0]);
-    const inScope = unit.scope === "main" && (law.id === financeAct
-      ? auditArticles.has(unit.article) || (number >= 208 && number <= 243)
-      : number >= 138 && number <= 173 && unit.article !== "173_8");
-    if (!inScope && unit.table !== "別表第五") continue;
+    if (!isCoreFinanceProvision(law, unit)) continue;
     const key = unit.article ?? unit.table;
     const entry = articles.get(key) ?? { caption: unit.caption ?? "", initial: new Set(), added: new Set() };
-    const source = unit.article
-      ? [law.id, unit.article, unit.paragraph, unit.item, unit.subitem].filter(Boolean).join(":")
-      : [law.id, unit.table, unit.row].join(":");
+    const source = provisionId(law, unit);
     for (const topic of initialRequirements.get(source) ?? []) entry.initial.add(topic);
     for (const topic of addedRequirements.get(source) ?? []) entry.added.add(topic);
     for (const topic of roadmapRequirements.get(source) ?? []) entry.added.add(topic);
@@ -67,3 +85,4 @@ for (const law of corpus.laws) {
   }
 }
 console.log(lines.join("\n"));
+}

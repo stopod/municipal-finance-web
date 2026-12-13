@@ -165,9 +165,42 @@ function renderQuestionCatalog() {
 }
 questionFilter.addEventListener("input", renderQuestionCatalog);
 renderQuestionCatalog();
+document.querySelector("#search-source-date").textContent = `収録版の選定基準日 ${lawCorpus.asOf}`;
+const searchSources = document.querySelector("#search-source-laws");
+for (const law of lawCorpus.laws) {
+  const link = element("a", `${law.title}（e-Gov原文）`);
+  link.href = law.url;
+  const item = element("li");
+  item.append(link, element("span", `参照版の施行日 ${law.effective}`));
+  searchSources.append(item);
+}
 input.value = query ?? "";
 resultsSection.hidden = query === null;
 purchaseGuide.hidden = query !== null;
+function renderDecisionCoverage(question) {
+  const key = questionIdentity(question);
+  const topic = questionCatalog.groups.filter(({ title }) => title !== "前提確認・対象外の例")
+    .flatMap(({ topics }) => topics)
+    .find(({ questions }) => questions.some((entry) => questionIdentity(entry) === key));
+  if (!topic) return;
+  const panel = document.querySelector("#decision-coverage");
+  const decision = topic.decision;
+  const form = decision?.formId && document.getElementById(decision.formId);
+  if (form) {
+    const link = element("a", decision.title);
+    link.href = `#${form.id}`;
+    link.addEventListener("click", () => { form.closest("details").open = true; });
+    panel.append(link);
+  } else if (decision?.formId) {
+    panel.append(element("p", "この検索では判定に必要な根拠を確認できませんでした。"));
+  } else if (decision?.materials) {
+    panel.append(element("p", "自治体の資料で条件の確認が必要です。"));
+  } else {
+    panel.append(element("p", "この論点全体を対象とする条件判定は未実装です。"));
+  }
+  if (decision?.materials) panel.append(element("p", `確認資料　${decision.materials}`));
+  panel.hidden = false;
+}
 if (query !== null && !query.trim()) status.textContent = "検索する用語や質問を入力してください。";
 if (query?.trim()) {
   const result = search(query.trim());
@@ -184,7 +217,8 @@ if (query?.trim()) {
     : "質問に対応する根拠を特定できませんでした。用語や条番号を変えるか、e-Govで関連法令を確認してください。";
   renderEvidence(result.evidence);
   renderAnswer(result.points);
-  renderFinanceRuleForms(result.points);
+  renderFinanceRuleForms(result, query);
+  renderDecisionCoverage(query);
   localCheck.hidden = !result.local;
   if (result.localChecks?.length) {
     localCheck.querySelector("ul").replaceChildren(...result.localChecks.map((check) => element("li", check)));

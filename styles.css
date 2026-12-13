@@ -22,6 +22,22 @@ main { padding-block: clamp(2rem, 7vw, 5rem); }
   background: white;
 }
 .question-index summary { font-weight: 700; cursor: pointer; }
+.search-information {
+  margin-top: .75rem;
+  padding: .85rem 1rem;
+  border-top: 1px solid #c8d7ce;
+  font-size: .85rem;
+}
+.search-information section + section { margin-top: 1rem; }
+.search-information h2 { margin-bottom: .35rem; font-size: .95rem; }
+.search-information h3 { margin: .75rem 0 .35rem; font-size: .9rem; }
+.search-information p { margin-bottom: .35rem; }
+.search-information :is(ul, ol) { margin: .45rem 0 0; padding-inline-start: 1.2rem; }
+.search-information li + li { margin-top: .35rem; }
+.search-information li span { display: block; color: #395b51; font-size: .8rem; }
+.search-scoring { margin-top: .55rem; }
+.search-scoring > summary { cursor: pointer; font-weight: 700; }
+.search-scoring > summary + p { margin-top: .35rem; }
 .question-index label { margin-top: .8rem; font-size: .875rem; }
 #question-filter { width: 100%; padding: .4rem .55rem; font-size: .875rem; }
 #question-count { margin: .35rem 0 .5rem; color: #395b51; font-size: .8rem; }
@@ -99,6 +115,7 @@ main { padding-block: clamp(2rem, 7vw, 5rem); }
     background: white;
   }
   .question-index { border: 0; border-radius: 0; padding: 1.25rem; }
+  .search-information { margin-top: 0; padding-inline: 1.25rem; }
   .question-group > summary { font-size: .95rem; }
 }
 h1, h2, h3 { line-height: 1.4; margin-block: 0 .75rem; }

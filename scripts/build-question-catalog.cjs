@@ -10,6 +10,7 @@ const discovery = "specs/009-finance-question-discovery";
 const breadth = "specs/012-question-catalog-balance";
 const coverage = "specs/014-finance-topic-coverage";
 const roadmap = "specs/015-finance-search-and-verified-rules";
+const decisions = "specs/017-lean-finance-rule-coverage";
 const reports = [
   ...["development-after", "holdout-recheck", "generated-after", "generated-fresh",
     "generated-final", "expanded-recheck", "expanded-fresh-v2"].map((name) => `${baseline}/${name}.json`),
@@ -18,6 +19,7 @@ const reports = [
   ...["development", "holdout"].map((set) => `${breadth}/${set}-final.json`),
   ...["development", "holdout"].map((set) => `${coverage}/${set}-verified.json`),
   ...["development", "holdout"].map((set) => `${roadmap}/${set}-verified.json`),
+  ...["development", "holdout"].map((set) => `${decisions}/roadmap-${set}-verified.json`),
 ];
 
 const groups = [
@@ -113,6 +115,7 @@ for (const filename of reports) {
   }
 }
 
+const { active, localDocuments } = require("../evaluation/decision-coverage.cjs");
 const catalog = {
   total: questions.size,
   groups: groups.map(([title, entries]) => ({
@@ -121,7 +124,10 @@ const catalog = {
       const questions = topics.get(id);
       const curated = questions.filter((query) => handWritten.has(query));
       const representative = curated.find((query) => /[?？]|ですか。?$|知りたい|教えて/u.test(query)) ?? curated[0] ?? questions[0];
-      return { title, questions, curated, representative };
+      const rule = active[id];
+      const decision = rule ? { title: rule[0], materials: rule[1], formId: rule[2] }
+        : localDocuments[id] ? { materials: localDocuments[id] } : undefined;
+      return { id, title, questions, curated, representative, decision };
     }),
   })),
 };

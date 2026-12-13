@@ -41,6 +41,32 @@
         <p id="question-count" role="status"></p>
         <nav id="question-catalog" aria-label="ジャンル別の質問"></nav>
       </details>
+      <div class="search-information">
+        <section aria-labelledby="search-method-title">
+          <h2 id="search-method-title">検索方法</h2>
+          <p><strong>語彙検索・ルールベースの参照解決・抽出型要約</strong>を組み合わせています。</p>
+          <ol>
+            <li><strong>分かち書きとクエリ拡張。</strong> 入力をNFKCで正規化し、<code>Intl.Segmenter</code>で日本語を分割します。辞書で「買う」から「財産の買入れ」などの法令用語を補います。</li>
+            <li><strong>二値TF・IDFで採点。</strong> 項・号・細目や別表の行を単位に部分文字列で照合します。同じ語の一致は1回分とし、収録データでまれな語ほど重くします。</li>
+            <li><strong>ルールで根拠を選択。</strong> 条番号の指定は直接照合します。繰越や少額随意契約など、質問の型を認識したときは対応条項を採点順より優先し、参照先の条項や別表をたどります。</li>
+            <li><strong>法令本文から要点を抽出。</strong> 質問に合う規定を抜き出し、一部の金額や定型表現を読みやすく整えます。根拠ごとに原文への導線を付け、確認できなかった事項も表示します。</li>
+          </ol>
+          <details class="search-scoring">
+            <summary>採点式と候補の絞り込み</summary>
+            <p>一致語ごとに <code>ln(1 + N / df)</code> を加算します。<code>N</code> は全収録単位数、<code>df</code> はその語が含まれる単位数です。</p>
+            <p>見出し・別表の区分名にも一致した語は1.35倍。金額を尋ねる質問で条件に合う条項・別表行には7点を加えます。一部の自然文検索では、最高点の55%と2点のうち高い方を候補の下限にします。</p>
+          </details>
+          <h3 id="search-lean-title">Lean 4による条件判定</h3>
+          <p>契約の金額、予算の繰越、出納閉鎖日、財産・物品の取扱い、時効更新、監査手続などを確認できます。利用できる判定は、対応する根拠が検索結果に出たときに表示します。Lean 4で判定関数が定義した条件と一致することを証明し、生成した判定表をブラウザーが参照します。</p>
+          <p>判定には入力された金額・事実と、適用日に対応する確認済みの法令版を使います。証明の範囲は判定関数です。入力の正しさと案件への適用は、根拠条文や案件資料で確認します。</p>
+        </section>
+        <section aria-labelledby="search-sources-title">
+          <h2 id="search-sources-title">情報の出典</h2>
+          <p>e-Gov法令検索の原文を使用しています。</p>
+          <p id="search-source-date"></p>
+          <ul id="search-source-laws"></ul>
+        </section>
+      </div>
     </aside>
     <section class="results" aria-labelledby="results-title" hidden>
       <h2 id="results-title" tabindex="-1">検索結果</h2>
@@ -50,6 +76,9 @@
         <ol id="answer-list"></ol>
       </section>
       <ul id="limitations" hidden></ul>
+      <section class="card" id="decision-coverage" aria-labelledby="decision-coverage-title" hidden>
+        <h3 id="decision-coverage-title">この論点の判定範囲</h3>
+      </section>
       <div id="finance-checks" hidden></div>
       <section class="card" id="local-check" hidden>
         <h3>自治体・案件で確認すること</h3>

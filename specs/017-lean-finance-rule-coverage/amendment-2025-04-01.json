@@ -1,0 +1,920 @@
+{
+  "before": "2025-03-31",
+  "after": "2025-04-01",
+  "changes": [
+    {
+      "rule": "public-facility-ordinance",
+      "changedSources": []
+    },
+    {
+      "rule": "public-facility-use-appeal",
+      "changedSources": []
+    },
+    {
+      "rule": "public-facility-access",
+      "changedSources": []
+    },
+    {
+      "rule": "cross-boundary-public-facility",
+      "changedSources": []
+    },
+    {
+      "rule": "important-facility-consent",
+      "changedSources": []
+    },
+    {
+      "rule": "facility-manager-supervision",
+      "changedSources": []
+    },
+    {
+      "rule": "facility-manager-revocation",
+      "changedSources": []
+    },
+    {
+      "rule": "facility-manager-designation",
+      "changedSources": []
+    },
+    {
+      "rule": "facility-manager-report",
+      "changedSources": []
+    },
+    {
+      "rule": "facility-manager-fees",
+      "changedSources": []
+    },
+    {
+      "rule": "external-audit-supported-entities",
+      "changedSources": []
+    },
+    {
+      "rule": "external-audit-inquiry",
+      "changedSources": []
+    },
+    {
+      "rule": "comprehensive-external-audit-report",
+      "changedSources": []
+    },
+    {
+      "rule": "comprehensive-external-audit-publication",
+      "changedSources": []
+    },
+    {
+      "rule": "comprehensive-external-audit-document",
+      "changedSources": []
+    },
+    {
+      "rule": "comprehensive-external-audit-notice",
+      "changedSources": []
+    },
+    {
+      "rule": "comprehensive-external-audit-contract",
+      "changedSources": []
+    },
+    {
+      "rule": "quote-local",
+      "changedSources": []
+    },
+    {
+      "rule": "specific-revenue-local-tax",
+      "changedSources": []
+    },
+    {
+      "rule": "audit-deadline",
+      "changedSources": []
+    },
+    {
+      "rule": "public-debt-limitation-period",
+      "changedSources": []
+    },
+    {
+      "rule": "municipal-property",
+      "changedSources": []
+    },
+    {
+      "rule": "public-property",
+      "changedSources": []
+    },
+    {
+      "rule": "funds-private-restriction",
+      "changedSources": []
+    },
+    {
+      "rule": "prefectural-audit-secretariat",
+      "changedSources": []
+    },
+    {
+      "rule": "bid-criterion-expert-opinion",
+      "changedSources": []
+    },
+    {
+      "rule": "budget-detail-attachments",
+      "changedSources": []
+    },
+    {
+      "rule": "contribution-benefit-limit",
+      "changedSources": []
+    },
+    {
+      "rule": "facility-fee",
+      "changedSources": []
+    },
+    {
+      "rule": "service-fee",
+      "changedSources": []
+    },
+    {
+      "rule": "fiscal-year-calendar",
+      "changedSources": []
+    },
+    {
+      "rule": "two-year-travel-expenses",
+      "changedSources": []
+    },
+    {
+      "rule": "advance-contract-payment",
+      "changedSources": []
+    },
+    {
+      "rule": "reserve-special",
+      "changedSources": []
+    },
+    {
+      "rule": "supplementary-budget",
+      "changedSources": []
+    },
+    {
+      "rule": "special-account-flexible-expense",
+      "changedSources": []
+    },
+    {
+      "rule": "designated-bank-resolution",
+      "changedSources": []
+    },
+    {
+      "rule": "agent-bank-prior-opinion",
+      "changedSources": []
+    },
+    {
+      "rule": "public-agent-ledger",
+      "changedSources": []
+    },
+    {
+      "rule": "funds-remittance",
+      "changedSources": []
+    },
+    {
+      "rule": "funds-collection-notice",
+      "changedSources": []
+    },
+    {
+      "rule": "funds-advance-to-agent",
+      "changedSources": []
+    },
+    {
+      "rule": "funds-outsourced-payments",
+      "changedSources": []
+    },
+    {
+      "rule": "debt-authorization",
+      "changedSources": []
+    },
+    {
+      "rule": "shortfall",
+      "changedSources": []
+    },
+    {
+      "rule": "contract-instrument-effect",
+      "changedSources": []
+    },
+    {
+      "rule": "contract-guarantee-nonperformance",
+      "changedSources": []
+    },
+    {
+      "rule": "contract-inspection",
+      "changedSources": []
+    },
+    {
+      "rule": "partial-inspection-omission",
+      "changedSources": []
+    },
+    {
+      "rule": "contract-inspection-outsourcing",
+      "changedSources": []
+    },
+    {
+      "rule": "long-contract",
+      "changedSources": []
+    },
+    {
+      "rule": "debt-stop",
+      "changedSources": []
+    },
+    {
+      "rule": "debt-extension",
+      "changedSources": []
+    },
+    {
+      "rule": "debt-waiver",
+      "changedSources": []
+    },
+    {
+      "rule": "relent-debt-waiver",
+      "changedSources": []
+    },
+    {
+      "rule": "discount-property",
+      "changedSources": []
+    },
+    {
+      "rule": "cash-keeping",
+      "changedSources": []
+    },
+    {
+      "rule": "ordinary-property-deferred-payment",
+      "changedSources": []
+    },
+    {
+      "rule": "ordinary-property-securities-trust",
+      "changedSources": []
+    },
+    {
+      "rule": "continuing-expense-settlement",
+      "changedSources": []
+    },
+    {
+      "rule": "fund-operation-report",
+      "changedSources": []
+    },
+    {
+      "rule": "surplus",
+      "changedSources": []
+    },
+    {
+      "rule": "revenue-appeal-authority",
+      "changedSources": []
+    },
+    {
+      "rule": "annual-budget-submission-deadline",
+      "changedSources": []
+    },
+    {
+      "rule": "nominated-bid-guarantee",
+      "changedSources": []
+    },
+    {
+      "rule": "winning-bid-guarantee-forfeiture",
+      "changedSources": []
+    },
+    {
+      "rule": "open-bid-guarantee",
+      "changedSources": []
+    },
+    {
+      "rule": "contract-guarantee",
+      "changedSources": []
+    },
+    {
+      "rule": "remote-creditor-notice",
+      "changedSources": []
+    },
+    {
+      "rule": "late-remote-payment",
+      "changedSources": []
+    },
+    {
+      "rule": "bank-transfer-expenditure",
+      "changedSources": []
+    },
+    {
+      "rule": "administrative-property-use-appeal",
+      "changedSources": []
+    },
+    {
+      "rule": "ordinary-property-designated-use-termination",
+      "changedSources": []
+    },
+    {
+      "rule": "customary-property-use-council-resolution",
+      "changedSources": []
+    },
+    {
+      "rule": "public-property-prior-consultation",
+      "changedSources": []
+    },
+    {
+      "rule": "administrative-property-discontinued-use-handover",
+      "changedSources": []
+    },
+    {
+      "rule": "property-lease-public-need-and-compensation",
+      "changedSources": []
+    },
+    {
+      "rule": "administrative-land-superficies",
+      "changedSources": []
+    },
+    {
+      "rule": "administrative-land-easement",
+      "changedSources": []
+    },
+    {
+      "rule": "administrative-land-transfer-of-facility",
+      "changedSources": []
+    },
+    {
+      "rule": "administrative-property-permit-revocation",
+      "changedSources": []
+    },
+    {
+      "rule": "administrative-land-permanent-structure-lease",
+      "changedSources": []
+    },
+    {
+      "rule": "administrative-land-shared-building-lease",
+      "changedSources": []
+    },
+    {
+      "rule": "administrative-land-adjacent-shared-building-lease",
+      "changedSources": []
+    },
+    {
+      "rule": "administrative-building-surplus-space-lease",
+      "changedSources": []
+    },
+    {
+      "rule": "goods-officer-transfer-exception",
+      "changedSources": []
+    },
+    {
+      "rule": "goods-issue-chief-notice",
+      "changedSources": []
+    },
+    {
+      "rule": "cash-advance-expense-eligibility",
+      "changedSources": []
+    },
+    {
+      "rule": "cash-advance-for-revenue-refund",
+      "changedSources": []
+    },
+    {
+      "rule": "offset-payment-expenses-and-receipts",
+      "changedSources": []
+    },
+    {
+      "rule": "designated-bank-payment-instruments",
+      "changedSources": []
+    },
+    {
+      "rule": "check-issue-details-and-notice",
+      "changedSources": []
+    },
+    {
+      "rule": "staff-payroll-check-restriction",
+      "changedSources": []
+    },
+    {
+      "rule": "designated-bank-check-presentation",
+      "changedSources": []
+    },
+    {
+      "rule": "issued-check-carry-and-revenue",
+      "changedSources": []
+    },
+    {
+      "rule": "remote-payment-cancellation",
+      "changedSources": []
+    },
+    {
+      "rule": "check-redemption-request",
+      "changedSources": []
+    },
+    {
+      "rule": "estimated-payment-expense-eligibility",
+      "changedSources": []
+    },
+    {
+      "rule": "advance-payment-expense-eligibility",
+      "changedSources": []
+    },
+    {
+      "rule": "expenditure-commitment-compliance",
+      "changedSources": []
+    },
+    {
+      "rule": "expenditure-before-payment-review",
+      "changedSources": []
+    },
+    {
+      "rule": "expenditure-order-debt-timing",
+      "changedSources": []
+    },
+    {
+      "rule": "settlement-auditor-review-and-opinion",
+      "changedSources": []
+    },
+    {
+      "rule": "settlement-recognition-timing",
+      "changedSources": []
+    },
+    {
+      "rule": "settlement-submission-to-chief",
+      "changedSources": []
+    },
+    {
+      "rule": "settlement-submission-to-assembly",
+      "changedSources": []
+    },
+    {
+      "rule": "settlement-rejection-measures-disclosure",
+      "changedSources": []
+    },
+    {
+      "rule": "discretionary-contract-welfare-goods",
+      "changedSources": []
+    },
+    {
+      "rule": "discretionary-contract-welfare-services",
+      "changedSources": []
+    },
+    {
+      "rule": "discretionary-contract-family-or-training-services",
+      "changedSources": []
+    },
+    {
+      "rule": "discretionary-contract-innovative-offerings",
+      "changedSources": []
+    },
+    {
+      "rule": "discretionary-contract-unsuitable-competition",
+      "changedSources": []
+    },
+    {
+      "rule": "discretionary-contract-urgency",
+      "changedSources": []
+    },
+    {
+      "rule": "discretionary-contract-disadvantage",
+      "changedSources": []
+    },
+    {
+      "rule": "discretionary-contract-favorable-price",
+      "changedSources": []
+    },
+    {
+      "rule": "discretionary-contract-bid-procedure-split",
+      "changedSources": []
+    },
+    {
+      "rule": "discretionary-contract-no-bid-terms",
+      "changedSources": []
+    },
+    {
+      "rule": "discretionary-contract-award-declined-terms",
+      "changedSources": []
+    },
+    {
+      "rule": "contract-amount",
+      "changedSources": [
+        {
+          "label": "地方自治法施行令 別表第五",
+          "before": "322CO0000000016_20250328_507CO0000000094",
+          "after": "322CO0000000016_20250401_507CO0000000153",
+          "status": "changed",
+          "searchTopics": [
+            "purchase-cap"
+          ]
+        }
+      ]
+    },
+    {
+      "rule": "budget-carryover",
+      "changedSources": []
+    },
+    {
+      "rule": "account-closing",
+      "changedSources": []
+    },
+    {
+      "rule": "after-close",
+      "changedSources": []
+    },
+    {
+      "rule": "expense-refund",
+      "changedSources": []
+    },
+    {
+      "rule": "revenue-refund",
+      "changedSources": []
+    },
+    {
+      "rule": "goods-sale",
+      "changedSources": []
+    },
+    {
+      "rule": "special-account-creation",
+      "changedSources": []
+    },
+    {
+      "rule": "gross-budget",
+      "changedSources": []
+    },
+    {
+      "rule": "continuing-expenses",
+      "changedSources": []
+    },
+    {
+      "rule": "debt-budget-terms",
+      "changedSources": []
+    },
+    {
+      "rule": "post-year-budget-amendment",
+      "changedSources": []
+    },
+    {
+      "rule": "reserve-rejected",
+      "changedSources": []
+    },
+    {
+      "rule": "property-chief-oversight",
+      "changedSources": []
+    },
+    {
+      "rule": "fund",
+      "changedSources": []
+    },
+    {
+      "rule": "public-subsidy",
+      "changedSources": []
+    },
+    {
+      "rule": "ordinary-property-before-delivery",
+      "changedSources": []
+    },
+    {
+      "rule": "new-cost-ordinance-introduction",
+      "changedSources": []
+    },
+    {
+      "rule": "approved-budget-accounting-notice",
+      "changedSources": []
+    },
+    {
+      "rule": "revenue-payment-securities-value",
+      "changedSources": []
+    },
+    {
+      "rule": "revenue-collection-fee-offset",
+      "changedSources": []
+    },
+    {
+      "rule": "bank-transfer-revenue",
+      "changedSources": []
+    },
+    {
+      "rule": "travel-estimated-payment",
+      "changedSources": []
+    },
+    {
+      "rule": "other-municipality-advance",
+      "changedSources": []
+    },
+    {
+      "rule": "cash-inspection",
+      "changedSources": []
+    },
+    {
+      "rule": "limitation-renewal",
+      "changedSources": []
+    },
+    {
+      "rule": "debt-demand",
+      "changedSources": []
+    },
+    {
+      "rule": "receivable-bankruptcy-filing",
+      "changedSources": []
+    },
+    {
+      "rule": "audit-request-by-executive",
+      "changedSources": []
+    },
+    {
+      "rule": "audit-result-report",
+      "changedSources": []
+    },
+    {
+      "rule": "audit-opinion-submission",
+      "changedSources": []
+    },
+    {
+      "rule": "audit-opinion-publication",
+      "changedSources": []
+    },
+    {
+      "rule": "audit-result-no-consensus",
+      "changedSources": []
+    },
+    {
+      "rule": "audit-recommendation-eligibility",
+      "changedSources": []
+    },
+    {
+      "rule": "audit-recommendation-decision",
+      "changedSources": []
+    },
+    {
+      "rule": "discretionary-financial-audit",
+      "changedSources": []
+    },
+    {
+      "rule": "administrative-audit-scope",
+      "changedSources": []
+    },
+    {
+      "rule": "audit-administration-principles",
+      "changedSources": []
+    },
+    {
+      "rule": "administrative-audit-timeliness",
+      "changedSources": []
+    },
+    {
+      "rule": "audit-request-for-records",
+      "changedSources": []
+    },
+    {
+      "rule": "bank-inspection",
+      "changedSources": []
+    },
+    {
+      "rule": "bank-inspection-report-request",
+      "changedSources": []
+    },
+    {
+      "rule": "corporation-oversight-by-investment",
+      "changedSources": []
+    },
+    {
+      "rule": "corporation-oversight-by-debt-assumption",
+      "changedSources": []
+    },
+    {
+      "rule": "real-estate-trust-oversight",
+      "changedSources": []
+    },
+    {
+      "rule": "budget-execution-internal-oversight",
+      "changedSources": []
+    },
+    {
+      "rule": "budget-execution-external-oversight",
+      "changedSources": []
+    },
+    {
+      "rule": "budget-appropriation-transfer",
+      "changedSources": []
+    },
+    {
+      "rule": "new-cost-rule-enactment",
+      "changedSources": []
+    },
+    {
+      "rule": "budget-execution-planning-and-allocation",
+      "changedSources": []
+    },
+    {
+      "rule": "contribution-duplicate-tax-prohibition",
+      "changedSources": []
+    },
+    {
+      "rule": "revenue-payment-notice-obligation",
+      "changedSources": []
+    },
+    {
+      "rule": "revenue-payment-notice-method",
+      "changedSources": []
+    },
+    {
+      "rule": "revenue-assessment-review",
+      "changedSources": []
+    },
+    {
+      "rule": "revenue-security-refusal",
+      "changedSources": []
+    },
+    {
+      "rule": "revenue-security-nonpayment-notice",
+      "changedSources": []
+    },
+    {
+      "rule": "revenue-security-collection-entrustment",
+      "changedSources": []
+    },
+    {
+      "rule": "revenue-security-collection-reentrustment",
+      "changedSources": []
+    },
+    {
+      "rule": "designated-payment-provider-qualifications",
+      "changedSources": []
+    },
+    {
+      "rule": "designated-payment-provider-publication",
+      "changedSources": []
+    },
+    {
+      "rule": "designated-payment-provider-change",
+      "changedSources": []
+    },
+    {
+      "rule": "designated-payment-remittance-and-deemed-date",
+      "changedSources": []
+    },
+    {
+      "rule": "designated-payment-receipt-report",
+      "changedSources": []
+    },
+    {
+      "rule": "designated-payment-recordkeeping",
+      "changedSources": []
+    },
+    {
+      "rule": "designated-payment-oversight-powers",
+      "changedSources": []
+    },
+    {
+      "rule": "designated-payment-inspector-identification",
+      "changedSources": []
+    },
+    {
+      "rule": "designated-payment-designation-cancellation",
+      "changedSources": []
+    },
+    {
+      "rule": "real-estate-trust-operating-documents",
+      "changedSources": []
+    },
+    {
+      "rule": "corporation-operating-documents",
+      "changedSources": []
+    },
+    {
+      "rule": "bank-correction",
+      "changedSources": []
+    },
+    {
+      "rule": "debt-acceleration-notice",
+      "changedSources": []
+    },
+    {
+      "rule": "receivable-enforcement-title",
+      "changedSources": []
+    },
+    {
+      "rule": "staff-property-restriction",
+      "changedSources": []
+    },
+    {
+      "rule": "audit-recommendation-disclosure",
+      "changedSources": []
+    },
+    {
+      "rule": "audit-report-measures-notice",
+      "changedSources": []
+    },
+    {
+      "rule": "audit-recommendation-response",
+      "changedSources": []
+    },
+    {
+      "rule": "fund-disposal-purpose",
+      "changedSources": []
+    },
+    {
+      "rule": "appointed-bank-announcement",
+      "changedSources": []
+    },
+    {
+      "rule": "settlement-public-summary",
+      "changedSources": []
+    },
+    {
+      "rule": "withdraw-submitted-bid",
+      "changedSources": []
+    },
+    {
+      "rule": "unrestored-bankrupt-bidder",
+      "changedSources": []
+    },
+    {
+      "rule": "tie-breaking-bid",
+      "changedSources": []
+    },
+    {
+      "rule": "second-bid-price-limit",
+      "changedSources": []
+    },
+    {
+      "rule": "minimum-price",
+      "changedSources": []
+    },
+    {
+      "rule": "physical-bid-opening",
+      "changedSources": []
+    },
+    {
+      "rule": "electronic-bid-opening",
+      "changedSources": []
+    },
+    {
+      "rule": "public-bid-notice",
+      "changedSources": []
+    },
+    {
+      "rule": "nominated-bid-notice",
+      "changedSources": []
+    },
+    {
+      "rule": "bid-award-criteria",
+      "changedSources": []
+    },
+    {
+      "rule": "interim-budget-expiration",
+      "changedSources": []
+    },
+    {
+      "rule": "interim-budget-preparation",
+      "changedSources": []
+    },
+    {
+      "rule": "budget-publication",
+      "changedSources": []
+    },
+    {
+      "rule": "temporary-loan-terms",
+      "changedSources": []
+    },
+    {
+      "rule": "financial-status-publication",
+      "changedSources": []
+    },
+    {
+      "rule": "regular-financial-audit",
+      "changedSources": []
+    }
+  ],
+  "ceilingBefore": {
+    "一　工事又は製造の請負": {
+      "prefecture-or-designated": "2500000",
+      "municipality": "1300000"
+    },
+    "二　財産の買入れ": {
+      "prefecture-or-designated": "1600000",
+      "municipality": "800000"
+    },
+    "三　物件の借入れ": {
+      "prefecture-or-designated": "800000",
+      "municipality": "400000"
+    },
+    "四　財産の売払い": {
+      "prefecture-or-designated": "500000",
+      "municipality": "300000"
+    },
+    "五　物件の貸付け": {
+      "prefecture-or-designated": "300000",
+      "municipality": "300000"
+    },
+    "六　前各号に掲げるもの以外のもの": {
+      "prefecture-or-designated": "1000000",
+      "municipality": "500000"
+    }
+  },
+  "ceilingAfter": {
+    "一　工事又は製造の請負": {
+      "prefecture-or-designated": "4000000",
+      "municipality": "2000000"
+    },
+    "二　財産の買入れ": {
+      "prefecture-or-designated": "3000000",
+      "municipality": "1500000"
+    },
+    "三　物件の借入れ": {
+      "prefecture-or-designated": "1500000",
+      "municipality": "800000"
+    },
+    "四　財産の売払い": {
+      "prefecture-or-designated": "1000000",
+      "municipality": "500000"
+    },
+    "五　物件の貸付け": {
+      "prefecture-or-designated": "500000",
+      "municipality": "300000"
+    },
+    "六　前各号に掲げるもの以外のもの": {
+      "prefecture-or-designated": "2000000",
+      "municipality": "1000000"
+    }
+  }
+}
