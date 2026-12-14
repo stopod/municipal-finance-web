@@ -264,6 +264,9 @@
 
 | ID | 判断 | 状態 | 根拠 | 確認する事実 | 確認資料 |
 | --- | --- | --- | --- | --- | --- |
+| administrative-audit-scope | 行政監査の必要性と自治事務・法定受託事務の除外 | 実装済み | 322AC0000000067:199:2、322CO0000000016:140_5:1、322CO0000000016:140_5:2、322CO0000000016:121_4:1、322CO0000000016:121_4:2 | 対象事務の種類、監査の必要性、委員会の権限、開示に伴う国の安全・個人の秘密への影響 | 監査実施計画、事務分掌、根拠法令、監査対象とする情報の確認記録 |
+| audit-administration-principles | 財務監査・行政監査で特に留意する自治体事務の原則 | 実装済み | 322AC0000000067:199:3、322AC0000000067:2:14、322AC0000000067:2:15 | 監査の種類、費用・効果・住民福祉、合理化・規模の適正化の確認 | 監査実施計画、費用・成果資料、組織と事務処理の資料、監査調書 |
+| administrative-audit-timeliness | 行政監査における適時の法令適合性の確認 | 実装済み | 322CO0000000016:140_6:1、322AC0000000067:199:3 | 監査の種類、事務の執行が法令に適合するかを監査した時期 | 根拠法令、対象事務の執行記録、監査計画と監査調書 |
 | audit-recommendation-eligibility | 監査委員が特に措置を求める勧告を行える事項と相手 | 実装済み | 322AC0000000067:199:11 | 監査結果報告の根拠と対象事項、措置を求める相手と必要性 | 監査結果報告書、措置の必要性の検討記録、勧告案 |
 | audit-recommendation-decision | 監査委員の勧告を合議で決定する手続 | 実装済み | 322AC0000000067:199:11、322AC0000000067:199:12 | 第11項に基づく勧告の決定と合議 | 監査結果報告書、合議記録、勧告書 |
 | discretionary-financial-audit | 定期の財務監査に加え必要に応じて監査できる条件 | 実装済み | 322AC0000000067:199:5、322AC0000000067:199:1 | 監査対象と監査委員による必要性の判断 | 監査実施計画、監査対象事務の資料、必要性の検討記録 |
@@ -424,10 +427,11 @@
 
 参照版 `322AC0000000067_20261203_508AC0000000027`。
 
-収録 2313単位のうち 536単位を掲載。論点・判断に参照される単位は 201、論点・判断の登録がない単位は 335、関連規定の選別待ちは 1777。参照される単位にも、未確認の判断が含まれることがある。
+収録 2313単位のうち 538単位を掲載。論点・判断に参照される単位は 205、論点・判断の登録がない単位は 333、関連規定の選別待ちは 1775。参照される単位にも、未確認の判断が含まれることがある。
 
 | 条・別表 | 見出し | 根拠単位と論点・判断ID | 論点・判断が未登録の根拠単位 |
 | --- | --- | --- | --- |
+| 2 |  | `2:14`（audit-administration-principles）、`2:15`（audit-administration-principles） |  |
 | 96 |  | `96:1:6`（discount-property） |  |
 | 195 |  |  | `195:1`、`195:2` |
 | 196 |  |  | `196:1`、`196:2`、`196:3`、`196:4`、`196:5`、`196:6` |
@@ -436,7 +440,7 @@
 | 198の2 |  |  | `198_2:1`、`198_2:2` |
 | 198の3 |  |  | `198_3:1`、`198_3:2` |
 | 198の4 |  |  | `198_4:1`、`198_4:2`、`198_4:3`、`198_4:4`、`198_4:5` |
-| 199 |  | `199:1`（discretionary-financial-audit、regular-financial-audit）、`199:4`（regular-financial-audit）、`199:5`（discretionary-financial-audit）、`199:6`（audit-request-by-executive）、`199:7`（external-audit-supported-entities）、`199:8`（audit-request-for-records）、`199:9`（audit-result-no-consensus、audit-result-report）、`199:10`（audit-opinion-publication、audit-opinion-submission）、`199:11`（audit-recommendation-decision、audit-recommendation-eligibility、audit-recommendation-reason）、`199:12`（audit-opinion-publication、audit-opinion-submission、audit-recommendation-decision、audit-result-no-consensus、audit-result-report）、`199:13`（audit-result-no-consensus）、`199:14`（audit-report-measures-notice）、`199:15`（audit-recommendation-response） | `199:2`、`199:3` |
+| 199 |  | `199:1`（discretionary-financial-audit、regular-financial-audit）、`199:2`（administrative-audit-scope）、`199:3`（administrative-audit-timeliness、audit-administration-principles）、`199:4`（regular-financial-audit）、`199:5`（discretionary-financial-audit）、`199:6`（audit-request-by-executive）、`199:7`（external-audit-supported-entities）、`199:8`（audit-request-for-records）、`199:9`（audit-result-no-consensus、audit-result-report）、`199:10`（audit-opinion-publication、audit-opinion-submission）、`199:11`（audit-recommendation-decision、audit-recommendation-eligibility、audit-recommendation-reason）、`199:12`（audit-opinion-publication、audit-opinion-submission、audit-recommendation-decision、audit-result-no-consensus、audit-result-report）、`199:13`（audit-result-no-consensus）、`199:14`（audit-report-measures-notice）、`199:15`（audit-recommendation-response） |  |
 | 199の2 |  |  | `199_2:1` |
 | 199の3 |  |  | `199_3:1`、`199_3:2`、`199_3:3`、`199_3:4` |
 | 200 |  | `200:1`（prefectural-audit-secretariat）、`200:2`（prefectural-audit-secretariat）、`200:3`（prefectural-audit-secretariat）、`200:4`（prefectural-audit-secretariat） | `200:5`、`200:6`、`200:7` |
@@ -549,16 +553,17 @@
 
 参照版 `322CO0000000016_20261001_508CO0000000274`。
 
-収録 1256単位のうち 398単位を掲載。論点・判断に参照される単位は 197、論点・判断の登録がない単位は 201、関連規定の選別待ちは 858。参照される単位にも、未確認の判断が含まれることがある。
+収録 1256単位のうち 400単位を掲載。論点・判断に参照される単位は 202、論点・判断の登録がない単位は 198、関連規定の選別待ちは 856。参照される単位にも、未確認の判断が含まれることがある。
 
 | 条・別表 | 見出し | 根拠単位と論点・判断ID | 論点・判断が未登録の根拠単位 |
 | --- | --- | --- | --- |
+| 121の4 |  | `121_4:1`（administrative-audit-scope）、`121_4:2`（administrative-audit-scope） |  |
 | 140 |  |  | `140:1` |
 | 140の2 |  |  | `140_2:1` |
 | 140の3 |  |  | `140_3:1` |
 | 140の4 |  |  | `140_4:1` |
-| 140の5 |  |  | `140_5:1`、`140_5:2` |
-| 140の6 |  |  | `140_6:1` |
+| 140の5 |  | `140_5:1`（administrative-audit-scope）、`140_5:2`（administrative-audit-scope） |  |
+| 140の6 |  | `140_6:1`（administrative-audit-timeliness） |  |
 | 140の7 |  | `140_7:1`（external-audit-supported-entities）、`140_7:2`（external-audit-supported-entities）、`140_7:3`（external-audit-supported-entities） |  |
 | 141 |  |  | `141:1` |
 | 142 | （歳入の会計年度所属区分） |  | `142:1`、`142:1:1`、`142:1:2`、`142:1:3`、`142:2`、`142:3` |
