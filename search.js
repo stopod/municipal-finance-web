@@ -185,11 +185,12 @@ function renderDecisionCoverage(question) {
   if (!topic) return;
   const panel = document.querySelector("#decision-coverage");
   const decision = topic.decision;
-  const form = decision?.formId && document.getElementById(decision.formId);
-  if (form) {
-    const link = element("a", decision.title);
-    link.href = `#${form.id}`;
-    link.addEventListener("click", () => { form.closest("details").open = true; });
+  const guide = decision?.formId && document.getElementById(decision.formId);
+  if (guide) {
+    const isForm = guide.matches("form");
+    const link = element("a", `${isForm ? "条件判定" : "確認事項"}：${decision.title}`);
+    link.href = `#${guide.id}`;
+    if (isForm) link.addEventListener("click", () => { guide.closest("details").open = true; });
     panel.append(link);
   } else if (decision?.formId) {
     panel.append(element("p", "この検索では判定に必要な根拠を確認できませんでした。"));
@@ -198,7 +199,7 @@ function renderDecisionCoverage(question) {
   } else {
     panel.append(element("p", "この論点全体を対象とする条件判定は未実装です。"));
   }
-  if (decision?.materials) panel.append(element("p", `確認資料　${decision.materials}`));
+  if (decision?.materials && !guide?.matches(".finance-checklist")) panel.append(element("p", `確認資料　${decision.materials}`));
   panel.hidden = false;
 }
 if (query !== null && !query.trim()) status.textContent = "検索する用語や質問を入力してください。";

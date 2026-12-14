@@ -6,6 +6,25 @@ const carryQuestions = {
   unfinishedBecauseOfAccident: "その事故により年度内に支出を終えなかった",
 };
 
+// 018: These questions ask users to verify facts in records, not to derive a new result.
+const reviewOnlyFinanceFacts = new Set([
+  "cash-inspection",
+  "customary-property-use-council-resolution",
+  "public-property-prior-consultation",
+  "administrative-property-discontinued-use-handover",
+  "expenditure-commitment-compliance",
+  "designated-payment-receipt-report",
+  "gross-budget",
+  "approved-budget-accounting-notice",
+  "audit-request-by-executive",
+  "bank-inspection",
+  "appointed-bank-announcement",
+  "settlement-public-summary",
+  "cash-keeping"
+]);
+// These checklists must still let the reader choose the edition (including article renumbering).
+const editionSensitiveFinanceChecklists = new Set(["corporation-operating-documents", "real-estate-trust-operating-documents"]);
+
 function renderFinanceRuleForms({ points, localQuote }, query) {
   const container = document.querySelector("#finance-checks");
   const evaluator = createFinanceRuleEvaluator(financeRuleTables);
@@ -50,8 +69,9 @@ function renderFinanceRuleForms({ points, localQuote }, query) {
     input.maxLength = 18;
   }
 
-  function addSourceLinks(result, rules) {
+  function addSourceLinks(result, rules, checklist = false) {
     const list = element("ul");
+    if (checklist) list.setAttribute("data-checklist-sources", "");
     for (const source of rules.sources) {
       const item = element("li");
       const link = element("a", source.label);
@@ -60,6 +80,31 @@ function renderFinanceRuleForms({ points, localQuote }, query) {
       list.append(item);
     }
     result.append(list);
+  }
+
+  function renderChecklist({ id, title, introduction, provenance, scope, items, followup }) {
+    const guide = element("section");
+    guide.id = id;
+    guide.className = "card finance-checklist";
+    const heading = element("h3", `確認事項：${title}`);
+    heading.id = `${id}-checklist-title`;
+    guide.setAttribute("aria-labelledby", heading.id);
+    guide.append(heading);
+    if (introduction) guide.append(element("p", introduction));
+    if (scope) guide.append(element("p", `対象：${scope}`));
+    const list = element("ul");
+    list.setAttribute("data-checklist-items", "");
+    for (const item of items) list.append(element("li", item));
+    guide.append(list, element("p", `確認資料：${provenance.replace(/^例\s*/u, "")}`));
+    if (followup) guide.append(element("p", followup));
+    const rules = evaluator.findRulesForDate(financeRuleSources, id, lawCorpus.asOf);
+    if (rules?.sources.length) {
+      guide.append(element("p", `根拠（収録基準日 ${lawCorpus.asOf}）。案件の適用日は、資料と原文で別に確認してください。`));
+      addSourceLinks(guide, rules, true);
+    } else {
+      guide.append(element("p", "収録基準日の根拠を確認できません。案件に適用される版をe-Gov法令検索で確認してください。"));
+    }
+    container.append(guide);
   }
 
   function createForm(id, title, introduction, provenanceHint, fields, check) {
@@ -79,7 +124,7 @@ function renderFinanceRuleForms({ points, localQuote }, query) {
     result.className = "finance-check-result";
     result.setAttribute("role", "status");
     const availableDates = financeRuleSources.map(({ from, through }) => from === through ? from : `${from}〜${through}`);
-    disclosure.append(element("summary", title), element("p", introduction),
+    disclosure.append(element("summary", `条件判定：${title}`), element("p", introduction),
       element("p", `確認済みの適用日 ${availableDates.join("、")}`), form, result);
     container.append(disclosure);
     form.addEventListener("input", () => result.replaceChildren());
@@ -104,6 +149,11 @@ function renderFinanceRuleForms({ points, localQuote }, query) {
   }
 
   function createFactForm({ id, title, introduction, provenance, facts, assess, outcomes, followup }) {
+    if (reviewOnlyFinanceFacts.has(id)) {
+      const { inScope, ...items } = facts;
+      renderChecklist({ id, title, introduction, provenance, scope: inScope, items: Object.values(items), followup });
+      return;
+    }
     createForm(id, title, introduction, provenance, (form) => {
       for (const [name, label] of Object.entries(facts)) {
         setControl(form, name, label, select(factOptions));
@@ -117,6 +167,10 @@ function renderFinanceRuleForms({ points, localQuote }, query) {
   }
 
   function createChecklistForm(id, title, provenance, scopeLabel, actions, followup) {
+    if (!editionSensitiveFinanceChecklists.has(id) && actions.every(([, , applies]) => !applies)) {
+      renderChecklist({ id, title, provenance, scope: scopeLabel, items: actions.map(([, label]) => label), followup });
+      return;
+    }
     createForm(id, title, "該当する手続と、実施した内容を記録で確認します。",
       provenance, (form) => {
         setControl(form, "inScope", scopeLabel, select(factOptions));
@@ -2529,33 +2583,25 @@ function renderFinanceRuleForms({ points, localQuote }, query) {
       });
   }
   if (includes("322AC0000000067", "225", "1")) {
-    createFactForm({
-      id: "facility-fee", title: "施設利用・行政財産の使用に係る使用料を確認",
-      introduction: "公の施設の利用または許可を受けた行政財産の使用について、条例の根拠を確認します。",
-      provenance: "例 施設条例、使用料条例、行政財産の使用許可書",
-      facts: { inScope: "公の施設を利用する、または第238条の4第7項の許可を受け行政財産を使用する",
-        requiredFact: "使用料の対象と額の算定に適用される条例の定めがある" },
-      assess: evaluator.assessScopedRequirement,
-      outcomes: { satisfied: "入力上、使用料の対象と条例の根拠を確認できています。",
-        unsatisfied: "入力上、適用される条例の定めが確認できず、使用料の徴収条件を満たしていません。",
-        "outside-scope": "入力上、第225条による使用料の対象に該当しません。",
-        unknown: "利用の内容、使用許可の有無と、適用される条例を確認してください。" },
+    renderChecklist({
+      id: "facility-fee", title: "施設利用・行政財産の使用に係る使用料",
+      provenance: "施設条例、使用料条例、行政財産の使用許可書",
+      items: [
+        "対象：公の施設の利用か、第238条の4第7項の許可を受けた行政財産の使用かを確認する。",
+        "条例：使用料の対象事業と額の算定に適用される条例の定めを確認する。",
+      ],
       followup: "算定・減免・徴収の手続は、施設や財産に適用される条例で確認してください。",
     });
   }
   if (includes("322AC0000000067", "227", "1")) {
-    createFactForm({
-      id: "service-fee", title: "特定の者に行う事務の手数料を確認",
-      introduction: "特定の者のために行う事務かと、条例に定められた手数料を確認します。",
-      provenance: "例 手数料条例、業務の根拠、地方公共団体の手数料の標準に関する政令",
-      facts: { inScope: "自治体が特定の者のために行う事務である",
-        requiredFact: "当該事務の手数料を条例で定め、標準事務に当たる場合は政令の標準を踏まえた条例であることを確認した" },
-      assess: evaluator.assessScopedRequirement,
-      outcomes: { satisfied: "入力上、手数料の対象と条例の条件を確認できています。",
-        unsatisfied: "入力上、条例または標準事務に関する条件を満たしていません。",
-        "outside-scope": "入力上、第227条の手数料の対象に該当しません。",
-        unknown: "事務の対象者、手数料条例、標準事務への該当を確認してください。" },
-      followup: "標準事務の区分と標準額は、案件に適用される版の「地方公共団体の手数料の標準に関する政令」で確認してください。",
+    renderChecklist({
+      id: "service-fee", title: "特定の者に行う事務の手数料",
+      provenance: "業務の根拠、手数料条例、地方公共団体の手数料の標準に関する政令",
+      items: [
+        "対象：自治体の事務が、申請者など特定の者のために行われるものか、業務の根拠と記録で確認する。",
+        "条例：当該事務の手数料について、自治体の条例のどの条項が定めているかを確認する。",
+        "標準事務：該当する場合は、案件に適用される「地方公共団体の手数料の標準に関する政令」で事務の区分と標準額を調べ、条例と照合する。",
+      ],
     });
   }
   if (includes("322CO0000000016", "167_10_2", "4") || includes("322CO0000000016", "167_10_2", "5")) {

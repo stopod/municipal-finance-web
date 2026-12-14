@@ -133,6 +133,68 @@ const { setTimeout: delay } = require("node:timers/promises");
     ];
     const page = pathToFileURL(resolve("index.html")).href;
     const sourceUrls = new Set();
+  const checklistIds = new Set([
+    "administrative-audit-timeliness",
+    "administrative-property-discontinued-use-handover",
+    "appointed-bank-announcement",
+    "approved-budget-accounting-notice",
+    "audit-administration-principles",
+    "audit-opinion-publication",
+    "audit-recommendation-decision",
+    "audit-recommendation-response",
+    "audit-report-measures-notice",
+    "audit-request-by-executive",
+    "audit-result-no-consensus",
+    "audit-result-report",
+    "bank-inspection",
+    "bid-award-criteria",
+    "budget-detail-attachments",
+    "budget-execution-internal-oversight",
+    "budget-execution-planning-and-allocation",
+    "cash-inspection",
+    "cash-keeping",
+    "comprehensive-external-audit-contract",
+    "comprehensive-external-audit-document",
+    "comprehensive-external-audit-report",
+    "continuing-expense-settlement",
+    "continuing-expenses",
+    "contract-inspection",
+    "cross-boundary-public-facility",
+    "customary-property-use-council-resolution",
+    "debt-budget-terms",
+    "debt-waiver",
+    "designated-payment-provider-publication",
+    "designated-payment-receipt-report",
+    "designated-payment-recordkeeping",
+    "expenditure-before-payment-review",
+    "expenditure-commitment-compliance",
+    "external-audit-inquiry",
+    "facility-fee",
+    "facility-manager-designation",
+    "facility-manager-fees",
+    "facility-manager-report",
+    "fund-operation-report",
+    "funds-advance-to-agent",
+    "funds-remittance",
+    "gross-budget",
+    "nominated-bid-notice",
+    "ordinary-property-securities-trust",
+    "prefectural-audit-secretariat",
+    "public-agent-ledger",
+    "public-bid-notice",
+    "public-property-prior-consultation",
+    "relent-debt-waiver",
+    "remote-creditor-notice",
+    "remote-payment-cancellation",
+    "revenue-assessment-review",
+    "revenue-security-nonpayment-notice",
+    "service-fee",
+    "settlement-auditor-review-and-opinion",
+    "settlement-public-summary",
+    "settlement-rejection-measures-disclosure",
+    "settlement-submission-to-assembly",
+    "settlement-submission-to-chief"
+  ]);
     await send("Network.enable");
     await send("Browser.grantPermissions", {origin, permissions:["clipboardReadWrite","clipboardSanitizedWrite"]});
     await send("Page.bringToFront");
@@ -170,7 +232,13 @@ const { setTimeout: delay } = require("node:timers/promises");
               for (const question of new Set([representative, ...curated])) {
                 target.replaceChildren();
                 renderFinanceRuleForms(find(question), question);
-                if (!document.getElementById(decision.formId)) missing.push(id + ": " + question);
+                const matches = [...target.querySelectorAll("[id]")].filter((node) => node.id === decision.formId);
+                const [guide] = matches;
+                const isChecklist = new Set(${JSON.stringify([...checklistIds])}).has(decision.formId);
+                const valid = matches.length === 1 && (isChecklist
+                  ? guide.matches(".finance-checklist") && !guide.querySelector("form,input,select,button") && guide.querySelector("[data-checklist-sources] a")
+                  : guide.matches("form"));
+                if (!valid) missing.push(id + ": " + question);
               }
               for (const version of financeRuleSources) {
                 if (!version.rules[decision.formId]?.sources.length) missing.push(id + " の参照版 " + version.from);
@@ -332,6 +400,17 @@ const { setTimeout: delay } = require("node:timers/promises");
       await evaluate(`[...document.querySelectorAll(".examples a")].find(link=>link.textContent==="少額随意契約").click();true`);
       await until(() => evaluate(`document.readyState === "complete" && document.querySelector("#query").value === "少額随意契約" &&
         !document.querySelector("#article-result").hidden`));
+      function readChecklist(id) {
+        return evaluate(`(() => {
+          const guide = document.getElementById(${JSON.stringify(id)});
+          return {visible:guide.checkVisibility(), kind:guide.classList.contains("finance-checklist"),
+            inputs:guide.querySelectorAll("form,input,select,button").length,
+            items:[...guide.querySelectorAll("[data-checklist-items] li")].map((li)=>li.textContent),
+            links:[...guide.querySelectorAll("[data-checklist-sources] a")].map((a)=>({label:a.textContent,url:a.href})),
+            coverage:document.querySelector("#decision-coverage a")?.getAttribute("href"),
+            text:guide.textContent, scroll:document.documentElement.scrollWidth};
+        })()`);
+      }
       function submitFinanceCheck(id, values) {
         return evaluate(`(() => {
           const form = document.getElementById(${JSON.stringify(id)});
@@ -1028,6 +1107,26 @@ const { setTimeout: delay } = require("node:timers/promises");
         await until(() => evaluate(`document.readyState === "complete"
           && new URL(location.href).searchParams.get("q") === ${JSON.stringify(question)}
           && Boolean(document.getElementById(${JSON.stringify(id)}))`));
+        if (checklistIds.has(id)) {
+          const info = await readChecklist(id);
+          assert.ok(info.visible && info.kind, id);
+          assert.equal(info.inputs, 0, id);
+          assert.ok(info.items.length && info.items.every((text)=>text.trim()), id);
+          assert.ok(info.links.length && info.links.every(({url})=>url.includes("laws.e-gov.go.jp")), id);
+          assert.match(info.text, /確認資料.*参照版の施行日/u);
+          assert.ok(info.scroll <= width, id);
+          if (id === "service-fee") {
+            assert.deepEqual(info.items.map((text)=>text.split("：")[0]), ["対象","条例","標準事務"]);
+            assert.match(info.items[2], /政令.*標準額/u);
+            assert.deepEqual(info.links.map(({label})=>label), ["地方自治法 第227条","地方自治法 第228条第1項"]);
+          }
+          if (id === "audit-result-report") {
+            assert.equal(info.items.length, 3);
+            assert.match(info.items.join("／"), /合議.*提出.*公表/u);
+            assert.equal(info.coverage, "#audit-result-report");
+          }
+          continue;
+        }
         const check = await submitFinanceCheck(id, { ...fields, date:"2026-12-12", provenance:"検証用案件資料" });
         if (id === "account-closing") {
           assert.ok(await evaluate(`(() => {
@@ -1066,7 +1165,18 @@ const { setTimeout: delay } = require("node:timers/promises");
           assert.ok(oldEdition.links.some((url) => url.includes("20250401_507CO0000000153")));
         }
       }
-      console.log(width+"×"+height, "追加の判定フォームの操作 OK");
+      await evaluate(`document.querySelector("#query").value="特定の人のために行う自治体の事務で手数料を徴収できる？";
+        document.querySelector(".search-row button").click();true`);
+      await until(() => evaluate(`document.readyState === "complete" && document.querySelector("#query").value.includes("特定の人")
+        && Boolean(document.getElementById("service-fee"))`));
+      assert.equal((await readChecklist("service-fee")).coverage, "#service-fee");
+      assert.ok(await evaluate(`(() => {
+        const link = document.querySelector("#decision-coverage a");
+        if (!link?.textContent.startsWith("確認事項")) return false;
+        link.click();
+        return location.hash === "#service-fee";
+      })()`));
+      console.log(width+"×"+height, "確認事項・判定フォーム・質問からのリンク OK");
       console.log(width+"×"+height, "Lean判定・改正前後・根拠リンク OK");
       await evaluate(`[...document.querySelectorAll(".examples a")].find(link=>link.textContent==="少額随意契約").click();true`);
       await until(() => evaluate(`document.readyState === "complete" && document.querySelector("#query").value === "少額随意契約" &&

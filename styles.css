@@ -144,6 +144,9 @@ ul, ol { padding-inline-start: 1.6rem; }
 .article-section a { overflow-wrap: anywhere; }
 .results .card, .results .answer { margin-block: 1rem; }
 .finance-check > summary { cursor: pointer; font-weight: 700; }
+.finance-checklist { scroll-margin-top: 1rem; overflow-wrap: anywhere; }
+.finance-checklist > h3 { margin-top: 0; }
+.finance-checklist li + li { margin-top: .35rem; }
 .finance-check form { display: grid; gap: .85rem; max-width: 42rem; }
 .finance-check form label { display: block; margin-bottom: .25rem; }
 .finance-check form :is(input, select) {
