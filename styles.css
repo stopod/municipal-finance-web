@@ -134,6 +134,22 @@ button { background: #16584a; border: 1px solid #16584a; color: white; cursor: p
 .examples { display: flex; flex-wrap: wrap; gap: .3rem 1rem; margin-top: .75rem; font-size: .9rem; }
 .results, .article-section { margin-top: 2rem; padding-top: 1.4rem; border-top: 1px solid #c8d7ce; }
 #status:empty { display: none; }
+#confidence { font-size: .95rem; color: #344f49; }
+#confidence strong { margin-right: .65rem; color: #16584a; }
+#original-question { overflow-wrap: anywhere; font-size: .95rem; }
+#clarification { border-left: .35rem solid #ad501d; background: #fffaf1; }
+#followup-options { display: grid; gap: .5rem; }
+#followup-options a {
+  display: block; padding: .65rem .8rem; border-radius: .4rem;
+  background: white; border: 1px solid #6a8279; font-weight: 600;
+}
+#followup-options a:hover { background: #edf6f1; }
+#refine { margin-top: 1rem; }
+#refined-query {
+  display: block; box-sizing: border-box; width: 100%; resize: vertical;
+  font: inherit; padding: .65rem; margin-bottom: .65rem;
+  border: 1px solid #6a8279; border-radius: .4rem;
+}
 #results-title { scroll-margin-top: calc(var(--search-masthead-height, 0px) + 1rem); }
 .card, .answer { padding: 1.1rem 1.2rem; border-radius: .5rem; background: white; border: 1px solid #c8d7ce; }
 .answer { border-left: .35rem solid #286454; }

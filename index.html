@@ -70,7 +70,18 @@
     </aside>
     <section class="results" aria-labelledby="results-title" hidden>
       <h2 id="results-title" tabindex="-1">検索結果</h2>
+      <p id="original-question" hidden></p>
       <p id="status" role="status"></p>
+      <p id="confidence" hidden></p>
+      <section class="card" id="clarification" aria-labelledby="followup-title" hidden>
+        <h3 id="followup-title"></h3>
+        <div id="followup-options"></div>
+        <form id="refine">
+          <label for="refined-query">質問を書き換えて再検索</label>
+          <textarea id="refined-query" required maxlength="200" rows="3"></textarea>
+          <button type="submit">この内容で再検索</button>
+        </form>
+      </section>
       <section id="answer" class="answer" aria-labelledby="answer-title" hidden>
         <h3 id="answer-title">質問に関連する法令の要点</h3>
         <ol id="answer-list"></ol>

@@ -9,7 +9,9 @@ const { setTimeout: delay } = require("node:timers/promises");
 
 (async () => {
   const profile = await fs.mkdtemp(join(tmpdir(), "municipal-verify-"));
-  const chromePath = process.argv[2] ?? "C:/Program Files/Google/Chrome/Application/chrome.exe";
+  const assessment = ["--assessment", "--assessment-before", "--assessment-028"].includes(process.argv[2]);
+  const practical = assessment || ["--practical", "--fresh", "--unseen", "--clarification-eval"].includes(process.argv[2]);
+  const chromePath = process.argv[practical ? 3 : 2] ?? "C:/Program Files/Google/Chrome/Application/chrome.exe";
   const chrome = spawn(chromePath,
     ["--headless", "--disable-gpu", "--no-first-run", "--remote-debugging-port=0", "--user-data-dir=" + profile, "about:blank"],
     { windowsHide: true, stdio: "ignore" });
@@ -132,6 +134,16 @@ const { setTimeout: delay } = require("node:timers/promises");
       ["民間同士の契約で契約保証金は法律上必要ですか？", false, false],
     ];
     const page = pathToFileURL(resolve("index.html")).href;
+    if (assessment) {
+      await require("./assessment.cjs")({page, send, evaluate, until});
+      return;
+    }
+    if (practical) {
+      const run = process.argv[2] === "--clarification-eval"
+        ? require("./clarification-eval.cjs") : require("./practical.cjs");
+      await run({page, send, evaluate, until});
+      return;
+    }
     const sourceUrls = new Set();
   const checklistIds = new Set([
     "administrative-audit-timeliness",
@@ -337,6 +349,52 @@ const { setTimeout: delay } = require("node:timers/promises");
         await until(()=>evaluate("document.readyState === 'complete' && location.href === "+JSON.stringify(page)));
       }
       console.log(width+"×"+height,`全${questionCount}問の質問リンクと代表${catalogSamples.length}件の操作 OK`);
+      const request = "次年度まで持ち越したい工事がある。豪雨で現場に入れない";
+      const waitForQuery = q => until(() => evaluate(`document.readyState === "complete" &&
+        new URL(location.href).searchParams.get("q") === ${JSON.stringify(q)} &&
+        document.querySelector("#confidence")?.innerText`).catch(() => false));
+      await send("Page.navigate", {url:page + "?q=" + encodeURIComponent(request)});
+      await waitForQuery(request);
+      assert(await evaluate(`document.querySelector("#clarification").checkVisibility() &&
+        document.querySelector("#followup-title").innerText.includes("持ち越す") &&
+        document.querySelector("#answer").hidden && document.querySelector("#finance-checks").hidden &&
+        !document.querySelector(".source").checkVisibility() &&
+        document.documentElement.scrollWidth <= innerWidth`));
+      await evaluate('document.querySelector("#followup-options a").click();true');
+      await waitForQuery("地方自治法第220条第3項");
+      assert(await evaluate(`document.querySelector("#clarification").hidden &&
+        document.querySelector(".source h4").innerText.includes("第220条第3項")`));
+      await evaluate('document.querySelector("#original-question a").click();true');
+      await waitForQuery(request);
+      assert.equal(await evaluate('document.querySelector("#refined-query").value'), request);
+      await evaluate(`document.querySelector("#refined-query").value="繰越明許費";
+        document.querySelector("#refine").requestSubmit();true`);
+      await waitForQuery("繰越明許費");
+      assert(await evaluate('document.querySelector(".source h4").innerText.includes("第213条")'));
+      console.log(width+"×"+height, "追加質問・回答・復帰・編集 OK");
+      const bidQuery = "一社だけ辞退した。随契に変えられる？";
+      await send("Page.navigate", {url:page + "?q=" + encodeURIComponent(bidQuery)});
+      await waitForQuery(bidQuery);
+      const originalPrompt = await evaluate('document.querySelector("#followup-title").innerText');
+      assert.match(originalPrompt, /開札/);
+      for (const reply of ["まだ分かりません", "一人もいませんでした"]) {
+        await evaluate(`document.querySelector("#refined-query").value=${JSON.stringify(reply)};
+          document.querySelector("#refine").requestSubmit();true`);
+        await waitForQuery(reply);
+        assert.notEqual(await evaluate('document.querySelector("#followup-title").innerText'), originalPrompt);
+        if (reply.startsWith("まだ")) {
+          assert(await evaluate(`document.querySelector("#answer").hidden &&
+            document.querySelector("#followup-options a")?.checkVisibility() &&
+            document.querySelector("#status").innerText.includes("絞れません")`));
+          assert.equal(await evaluate('document.querySelector("#original-question a").innerText'), bidQuery);
+        } else {
+          assert(await evaluate(`document.querySelector("#clarification").hidden &&
+            document.querySelector(".source h4").innerText.includes("第167条の2第1項第8号")`));
+          await evaluate('document.querySelector("#original-question a").click();true');
+          await waitForQuery(bidQuery);
+        }
+      }
+      console.log(width+"×"+height, "再質問防止・短い補足 OK");
       for (const [query,lead,expectedRefs,expectedTexts] of cases) {
         await evaluate(`document.querySelector("#query").value=${JSON.stringify(query)};document.querySelector("button").click();true`);
         await until(()=>evaluate(`document.readyState === "complete" && new URL(location.href).searchParams.get("q") === ${JSON.stringify(query)} && document.querySelector("#status").textContent`));

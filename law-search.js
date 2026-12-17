@@ -1,3 +1,305 @@
+// Each route pairs a concrete situation with corpus references and a separate local check.
+// Reference tuples contain law ID, article, paragraph and optional item.
+function practicalSearch(query, provision, act, order) {
+  if (/第?[0-9〇一二三四五六七八九十百]+条|自宅|個人の買い物|民間企業/u.test(query)) return;
+  const law = (article, paragraph = "1") => [act, article, paragraph];
+  const decree = (article, paragraph = "1", item) => [order, article, paragraph, item];
+  const contract = item => [decree("167_2", "1", item), decree("167_2"), law("234", "2")];
+  const routes = [
+    [/(?:庁舎|施設|校舎).{0,8}(?:鍵|扉|ドア).{0,6}(?:壊|故障).{0,8}(?:即|至急|緊急|すぐ)/u,
+      contract("5"), "緊急に修理が必要な状況と競争入札を待てない理由を記録し、契約規則の緊急時の決裁手順を確認してください。"],
+    [/(?:前任者|上司|担当者).{0,6}(?:推薦|紹介).{0,8}(?:委託先|業者|契約先)/u,
+      [law("234"), law("234", "2"), decree("167_2", "1", "2")],
+      "推薦とは別に、仕様や契約の性質から競争入札に適さない理由があるか、契約規則と選定記録を確認してください。"],
+    [/見積先の数と見積書の要否|見積.{0,12}(?:社|者).{0,5}(?:返事|回答|返信)|購入.{0,5}見積書.{0,5}何(?:社|者|通)|相見積.{0,6}(?:断|拒否|辞退)|(?:ネット|価格画面|通販).{0,12}見積書.{0,4}省略/u,
+      [law("234", "2"), decree("167_2")],
+      "随意契約を検討する場合の参考条文です。見積先の数や見積書の要否はここでは決まりません。依頼数・回答数・辞退の記録を整理し、代替資料や省略の条件を契約規則・事務要領で確認してください。"],
+    [/落札.{0,8}契約書.{0,10}前.{0,6}(?:着工|着手|作業)/u,
+      [law("234", "5"), law("232_3")],
+      "落札日と契約の確定日を分け、双方の記名押印や電子記録の措置、着工指示の有無を契約規則と契約書で確認してください。"],
+    [/(?:委託|成果物|報告書).{0,18}(?:検収|納品検査)|請求書.{0,6}(?:だけ|のみ).{0,6}履行確認/u,
+      [law("234_2"), law("232_4", "2")],
+      "仕様書と納品物を照合し、履行確認の担当者、検査調書の要否、支払いに必要な記録を契約規則で確認してください。"],
+    [/発注.{0,6}年度内.{0,12}(?:来|翌|次)年度.{0,6}(?:届|納入|納品)/u,
+      [decree("143"), decree("143", "1", "4"), law("220", "3")],
+      "発注日、納品予定日、履行完了日から会計年度所属を確認し、年度をまたぐ契約の予算措置を財務規則と予算書で確認してください。"],
+    [/(?:前|昨)年度.{0,8}(?:支払|支出).{0,6}(?:5|五)月末/u,
+      [law("235_5"), decree("165_7")],
+      "対象年度と出納閉鎖日を確認し、支払伝票の提出期限と内部の締切を会計規則で確認してください。"],
+    [/同じ款.{0,14}(?:動か|回せ|振替)/u,
+      [law("220", "2")],
+      "予算書で同じ款の中でも項をまたぐかを調べ、流用の定めと財務規則の決裁区分を確認してください。"],
+    [/工事.{0,10}(?:雪|災害|大雨).{0,10}(?:止|中断|遅).{0,10}(?:持ち越|繰り?越)/u,
+      [law("220", "3"), law("213"), decree("150", "3"), decree("146", "2")],
+      "年度内の支出負担行為、遅延の経緯と避けがたい事故に当たる事情を記録し、予算書の繰越明許費と繰越計算書の手続を確認してください。"],
+    [/(?:想定外|予想外|臨時).{0,6}(?:除雪|復旧)費.{0,8}(?:工面|財源|足り)/u,
+      [law("217"), law("217", "2"), law("218")],
+      "既存予算の不足額と議会の否決の有無を整理し、予備費の充用や補正予算の手順を財務規則で確認してください。"],
+    [/(?:コピー機|複合機|機器).{0,6}(?:[2-9]|[1-9]\d+|[二三四五六七八九十])年(?:間)?.{0,4}(?:リース|借り|賃借)/u,
+      [law("234_3"), decree("167_17"), law("214")],
+      "長期継続契約の対象に機器の賃借が含まれるか条例を確認し、年度別の予算額と債務負担行為の設定を予算書で確認してください。"],
+    [/(?:先に|先行).{0,5}(?:注文|発注).{0,8}(?:後|あと).{0,5}(?:決裁|起案)|予算.{0,8}前に(?:注文|発注)/u,
+      [law("232_3")],
+      "予算の成立と配当、注文日、決裁の状況を記録し、財務規則の支出負担行為の手順を確認してください。発注済みなら経緯を添えて会計担当に相談してください。"],
+    [/資金前渡.{0,10}(?:切手|郵便代)/u,
+      [decree("161"), decree("161", "1", "17"), law("232_5", "2")],
+      "切手購入に現金が必要な理由を整理し、対象経費、受払簿、精算の手順を会計規則で確認してください。"],
+    [/(?:イベント|催事|窓口).{0,8}(?:釣り銭|釣銭|つり銭|おつり)/u,
+      [law("232_5", "2"), decree("161")],
+      "支出のための資金前渡と釣り銭の準備は区別してください。表示条文だけでは釣り銭の扱いは決まりません。必要額、保管責任者、返納方法を会計規則と現金取扱要領で確認してください。"],
+    [/(?:雑誌|定期刊行物).{0,10}(?:購読|前金払|先払)|工事.{0,8}前払金.{0,6}保証|(?:研修|講習).{0,6}参加費.{0,8}(?:先に|前払)|納品前.{0,8}(?:代金|支払)|業者.{0,8}(?:全額)?先払.{0,6}(?:求|要求|言わ)/u,
+      [decree("163"), ...Array.from({length: 8}, (_, i) => decree("163", "1", String(i + 1))), law("232_5", "2")],
+      /工事/u.test(query) ? "工事の前金払の対象経費を財務規則で確認し、保証の要否は契約約款と前払金取扱要領で確認してください。"
+        : "経費の種類と先払いが必要な理由を整理し、前金払の対象と保証条件を財務規則・契約書で確認してください。"],
+    [/証明書.{0,5}(?:発行|交付).{0,6}(?:お金|料金|有料)|手数料.{0,8}(?:課長|免除|減免)/u,
+      [law("227"), law("228")],
+      "特定の人のために行う事務かを確認し、手数料の額、減免の要件と決定権限を手数料条例・専決規程で確認してください。"],
+    [/(?:会議室|施設|ホール).{0,8}使用料.{0,6}(?:値上げ|引上げ|引き上げ|改定)/u,
+      [law("228"), law("225")],
+      "使用料と指定管理者の利用料金のどちらかを区別し、条例の料金表と改定手続を確認してください。"],
+    [/給食費.{0,6}(?:未納|滞納).{0,10}(?:差し?押|強制徴収)/u,
+      [law("240", "2"), decree("171")],
+      "債権者と債権の種類、履行期限、督促状の送付状況を債権管理規則で確認してください。督促の条文だけで差押えの可否は決まりません。徴収手続の根拠を担当部署に照会してください。"],
+    [/水道管.{0,6}破裂.{0,10}見積|(?:納期|期限).{0,6}(?:明日|あす).{0,8}入札|(?:エアコン|空調).{0,8}(?:故障|壊れ).{0,8}(?:今日|至急)/u,
+      contract("5"), "被害の状況と、競争入札を待てない理由を記録し、契約規則と緊急時の決裁手順を確認してください。"],
+    [/(?:前年|昨年|去年|前回).{0,6}同じ(?:業者|会社|委託先).{0,12}(?:お願|依頼|頼|発注|契約)|保守.{0,8}メーカーしか|(?:一|1)社しか.{0,8}(?:扱|供給|製造).{0,12}(?:随契|随意契約)|独自システム.{0,10}改修.{0,10}開発元/u,
+      contract("2"), "仕様書と他社の対応可否を調べ、契約の性質や目的が競争入札に適さない理由を説明できるか、契約規則と照合してください。"],
+    [/(?:月ごと|毎月|分割).{0,10}(?:分け|発注|購入).{0,8}(?:随契|随意契約)/u,
+      contract("1"), "一連の調達の範囲と総額を整理し、予定価格の算定単位と分割発注の扱いを契約規則で確認してください。"],
+    [/入札に(?:は)?(?:誰|だれ)も(?:来な|来ません|来ず)/u,
+      [...contract("8"), decree("167_2", "2")], "入札記録で参加者がゼロだったかを確認し、当初の条件と変更予定を契約規則に照らしてください。"],
+    [/メール.{0,8}(?:注文|発注).{0,10}契約成立|少額.{0,6}請書|電子契約.{0,10}(?:確定|成立)/u,
+      [law("234", "5")], "契約規則で契約書・請書の要否を確認し、書面の記名押印や電子記録に双方が行った措置を確認してください。"],
+    [/(?:届いた|納品).{0,10}(?:数が足り|数量不足|不足).{0,8}(?:払|検査)/u,
+      [law("234_2"), law("232_4", "2")], "発注数量と納品数量の差を検査記録に残し、未履行分と支払対象を契約書・財務規則で確認してください。"],
+    [/年度末.{0,10}購入.{0,12}検査|(?:三|3)月分の電気代.{0,10}予算|委託料.{0,8}年度所属|(?:三|3)月.{0,6}納品.{0,12}請求書.{0,4}(?:四|4)月/u,
+      [decree("143"), decree("143", "1", "4"), decree("143", "1", "5")],
+      "経費の区分と履行完了日、検査日、支出負担行為の日を整理し、会計年度所属を財務規則と照合してください。"],
+    [/(?:昨|前)年度分.{0,8}請求書.{0,6}(?:六月|6月)|年度をまた(?:い|ぐ).{0,6}支出.{0,5}締(?:切|め)/u,
+      [law("235_5"), decree("165_7")], "支出の所属年度と出納閉鎖日を確認し、閉鎖後なら過年度支出の処理を会計規則で調べてください。"],
+    [/予算.{0,10}(?:別|他)の事業.{0,6}予算|旅費.{0,10}消耗品費.{0,6}(?:回|充|振)|(?:別|他)の課から予算.{0,4}借/u,
+      [law("220", "2")], "予算書で移動元と移動先の款・項・目・節を特定し、流用の定めと財務規則の決裁手順を確認してください。"],
+    [/事故繰越.{0,8}(?:書類|提出物)/u,
+      [decree("150", "3"), decree("146", "2"), decree("146", "3"), law("220", "3")],
+      "事故の経緯と支出負担行為を整理し、繰越計算書の様式と議会報告の時期を財務規則で確認してください。"],
+    [/繰越明許費.{0,8}設定.{0,6}(?:後|あと).{0,6}手続/u,
+      [decree("146"), decree("146", "2"), law("213")], "予算書の対象事業と金額を照合し、繰越計算書の作成期限と議会への報告時期を確認してください。"],
+    [/修理(?:費|代).{0,10}予備費|予備費.{0,8}備品.{0,5}(?:買|購入)/u,
+      [law("217"), law("217", "2")], "予算の不足額と議会での否決の有無を確認し、予備費充用の手順を財務規則で調べてください。"],
+    [/(?:来年|翌年度|次年度).{0,6}予算.{0,8}(?:決まる|成立)前.{0,6}契約/u,
+      [law("214"), law("234_3")], "契約期間と年度別の支出を整理し、予算書の債務負担行為と長期継続契約の対象を条例で確認してください。"],
+    [/口頭.{0,8}(?:依頼|発注).{0,8}修理.{0,6}伝票/u,
+      [law("232_3")], "依頼日・金額・決裁の経緯を記録し、支出負担行為の時期と必要書類を財務規則で確認してください。"],
+    [/出張先.{0,8}現金払|資金前渡.{0,8}(?:残金|残額).{0,8}(?:返|精算)|窓口.{0,8}現金納付.{0,6}手数料.{0,6}先に/u,
+      [decree("161"), decree("161", "1", "2"), decree("161", "1", "9"), decree("161", "1", "17"), law("232_5", "2")],
+      "支払先と経費が資金前渡の対象かを確認してください。表示した号は例です。残金の返納・精算期限は所属自治体の会計規則で確認してください。"],
+    [/体育館.{0,12}(?:無料|無償).{0,6}貸|公園.{0,8}利用者.{0,6}料金|庁舎.{0,8}一角.{0,6}貸.{0,8}使用料/u,
+      [law("225"), law("228")], "施設の管理方式と利用目的を確認し、使用料の額と減免手続を施設の条例で確認してください。"],
+    [/家賃.{0,6}滞納.{0,12}(?:送|督促)|貸付金.{0,8}(?:返済がない|未返済).{0,12}(?:催促|督促)/u,
+      [decree("171"), law("240", "2")], "自治体の債権の種類と履行期限を確認し、督促で指定する期限と通知方法を債権管理規則で調べてください。"],
+    [/年度.{0,6}終わ.{0,8}決算書.{0,8}(?:誰|だれ)|出納閉鎖後.{0,8}いつまで.{0,6}決算.{0,5}(?:作|調製)/u,
+      [law("233"), law("233", "2"), law("233", "3")], "出納閉鎖日から決算の提出期限を確認し、会計管理者から長への提出、監査委員の審査、議会の認定の日程を整理してください。"],
+  ];
+  const matches = routes.filter(([pattern]) => pattern.test(query));
+  if (matches.length !== 1) return;
+  const [, refs, check] = matches[0];
+  const docs = refs.map(ref => provision(...ref));
+  if (!docs.every(Boolean)) return;
+  // Keep list introductions and isolated items in context in the evidence cards.
+  const [primary] = docs;
+  const canQuote = !primary.item && !/次に掲げ|次の各号に掲げ|次の区分|準用する/u.test(primary.text);
+  return {
+    evidence: docs.map(doc => ({doc})),
+    points: canQuote ? [{doc: primary, text: primary.text}] : [],
+    gaps: ["個別の判断には次の確認が必要です。関連条文の原文も参照してください。"],
+    local: true,
+    localChecks: [check],
+  };
+}
+
+// Resolve independent clues only when the explicit search rules have no target.
+// Each slot needs its own term. Order and repeated occurrences carry no weight.
+function inferFinanceTopic(query, provision, act, order) {
+  if (/家庭|自宅|私用|個人の|民間企業|[0-9〇一二三四五六七八九十百]条/u.test(query)) return;
+  const vocabulary = {
+    order: /発注|注文|購入依頼|買入れ/u,
+    approval: /決裁|起案|稟議|支出負担行為/u,
+    delivery: /納品|納入|納期|引渡し|引き渡し|検収|履行完了/u,
+    year: /年度末|年度内|新年度|翌年度|次年度|年度越|年度をまた|年度所属/u,
+    march: /(?<![0-9十])(?:3|三)月/u,
+    april: /(?<![0-9十])(?:4|四)月/u,
+    previous: /前年度|昨年度|旧年度|前の年度/u,
+    limit: /(?:5|五)月|締切|締め切|閉鎖|期限|いつまで/u,
+    payment: /支払|振込|振り込|払う|払え|送金|請求|支出/u,
+    advance: /先払|前払|前金|事前|先に|受講前|納品前|納入前/u,
+    beforeDelivery: /納品前|納入前|検収前|引渡し前/u,
+    training: /セミナー|講座|研修|講習|受講|参加費/u,
+    quote: /見積(?:もり|り)?/u,
+    response: /辞退|返答|回答|断ら|返事|返信|代用|代替/u,
+    award: /落札|契約書|契約締結/u,
+    work: /着工|着手|現場入り|現場に入|作業を始|工事開始/u,
+    urgency: /即日|緊急|至急|今夜|本日|今日|危険|急ぎ|待てな|待たず/u,
+    repair: /修理|修繕|復旧|補修|直し|故障|破損/u,
+    disaster: /大雪|豪雪|積雪|除雪|豪雨|台風|地震|災害/u,
+    funding: /予算|費用|財源|経費|不足額|除雪費/u,
+    shortage: /不足|使い切|足りな|追加|工面/u,
+    facility: /公民館|体育館|運動場|公園|会議室|市営|公共施設|公の施設/u,
+    charge: /使用料|利用料金|利用料/u,
+    collection: /徴収|料金を取|減免|免除|料金改定|値上/u,
+    acceptance: /検査|検収|履行確認/u,
+    product: /成果品|成果物|報告書|納品物|数量不足/u,
+    rental: /リース|貸借|借り|賃借/u,
+    duration: /複数年|多年|(?<![0-9])(?:[2-9]|1[0-9]|[二三四五六七八九十])年(?:間)?/u,
+    equipment: /機器|複合機|コピー機|端末|車両|パソコン/u,
+  };
+  const clues = new Map();
+  for (const [key, pattern] of Object.entries(vocabulary)) {
+    const word = query.match(pattern)?.[0];
+    if (word) clues.set(key, word);
+  }
+  if (clues.size < 2) return;
+  const law = (article, paragraph = "1") => [act, article, paragraph];
+  const decree = (article, item) => [order, article, "1", item];
+  const topics = [
+    ["支出負担行為", [["order", "approval"]], [law("232_3")],
+      "予算の配当、決裁日と注文日を照合し、発注済みの場合は経緯を記録して財務規則の担当者に確認してください。"],
+    ["歳出の会計年度所属", [["year", "delivery"], ["previous", "delivery"], ["march", "april", "delivery"]],
+      [decree("143"), decree("143", "4"), decree("143", "5")],
+      "経費の区分、納品・履行の完了日、検査日と支出負担行為の日を確認し、財務規則と照合してください。"],
+    ["出納閉鎖", [["previous", "payment", "limit"]], [law("235_5"), decree("165_7")],
+      "支出の所属年度と出納閉鎖日を確認し、会計規則の伝票提出期限と振込日を照合してください。"],
+    ["前金払", [["training", "advance"], ["beforeDelivery", "payment"], ["delivery", "payment", "advance"]],
+      [law("232_5", "2"), decree("163"), decree("163", "3"), decree("163", "8")],
+      "経費の種類、支払先と前払いが必要な理由を確認し、財務規則の対象経費と照合してください。表示した号は例です。"],
+    ["見積書の扱い", [["quote", "response"]], [law("234", "2"), decree("167_2")],
+      "見積先の数や見積書の要否は参考条文だけでは決まりません。依頼数と回答数、辞退の記録、代替資料を契約規則・要領で確認してください。"],
+    ["契約の確定と着手", [["award", "work"]], [law("234", "5"), law("232_3")],
+      "契約書の記名押印や電子記録の措置、契約確定日と着工指示を契約規則で確認してください。"],
+    ["緊急の随意契約", [["repair", "urgency"]], [decree("167_2", "5"), decree("167_2"), law("234", "2")],
+      "緊急性と入札を待てない理由を記録し、契約規則の決裁手順を確認してください。"],
+    ["予備費と補正予算", [["disaster", "funding", "shortage"]], [law("217"), law("217", "2"), law("218")],
+      "不足額、議会での否決の有無と追加支出の理由を整理し、充用や補正の手続を財務規則で確認してください。"],
+    ["施設の使用料と利用料金", [["facility", "charge", "collection"]], [law("225"), law("228"), law("244_2", "8")],
+      "施設の管理方式と徴収主体を区別し、条例で使用料の額や減免手続を確認してください。"],
+    ["履行の検査", [["product", "acceptance"]], [law("234_2"), law("232_4", "2")],
+      "仕様書と成果物を照合し、検査記録の作成方法を契約規則で確認してください。"],
+    ["長期継続契約", [["rental", "duration", "equipment"]], [law("234_3"), decree("167_17"), law("214")],
+      "賃借期間と物品の区分を確認し、長期継続契約の対象を条例と照合してください。"],
+  ];
+  const candidates = [];
+  for (const [title, alternatives, refs, check] of topics) {
+    for (const keys of alternatives) {
+      const words = keys.map(key => clues.get(key));
+      if (!words.every(Boolean) || words.some((w, i) => words.some((v, j) => i !== j && v.includes(w)))) continue;
+      candidates.push({title, refs, check, words});
+      break;
+    }
+  }
+  if (!candidates.length) return;
+  if (candidates.length > 1) {
+    return askForDetail(query, {evidence: [], points: [], gaps: [
+      `複数の論点が考えられます。「${candidates.map(c => c.title).join("」「")}」を分けて検索してください。`,
+    ]}, "複数の手続に一致しました。", {
+      question: "どの手続から確認しますか？",
+      options: candidates.flatMap(({title, refs}) => {
+        const doc = provision(...refs[0]);
+        return doc ? [[title, doc.law.title + doc.place]] : [];
+      }),
+    });
+  }
+  const [{title, refs, check, words}] = candidates;
+  const docs = refs.map(ref => provision(...ref));
+  if (!docs.every(Boolean)) return;
+  return {
+    evidence: docs.map(doc => ({doc})), points: [], local: true, localChecks: [check],
+    searchHint: `「${title}」の根拠候補 ${docs.length}件`,
+    confidence: {level: "candidate", reason: "質問に含まれる複数の手掛かりから論点を推定しました。"},
+    gaps: [`「${words.join("」「")}」から「${title}」を候補にしました。案件への適用条件を原文で確認してください。`],
+  };
+}
+
+// The level describes how a search target was identified, never legal correctness.
+function budgetChange(query) {
+  return /予算/u.test(query) && /増や|増額|追加|補正|減額|組み替|流用|足りな|不足/u.test(query);
+}
+
+function followUp(query) {
+  const act = "地方自治法第";
+  const order = "地方自治法施行令第";
+  const choices = [
+    [/基金/u, "基金のどの手続を調べますか？", [
+      ["基金の設置と条例", act + "241条第1項"],
+      ["基金の管理と運用", act + "241条第2項"],
+      ["積み立てた基金の処分", act + "241条第3項"]]],
+    [/市有地|町有地|県有地|公有地|公有財産|土地|資産|財産の譲渡/u, "財産の種類と利用方法を教えてください。", [
+      ["行政財産の目的外使用許可", act + "238条の4第7項"],
+      ["普通財産の貸付け", act + "238条の5第1項"],
+      ["土地などの無償譲渡", act + "237条第2項"],
+      ["財産の分類を確認する", act + "238条第3項"]]],
+    [/決算/u, "決算のどの段階を確認しますか？", [
+      ["決算調製と長への提出", act + "233条第1項"],
+      ["監査委員による決算審査", act + "233条第2項"],
+      ["議会の認定と監査意見", act + "233条第3項"],
+      ["歳計剰余金の処分", act + "233条の2"]]],
+    [/監査委員|監査の準備/u, "監査委員が確認する対象は何ですか？", [
+      ["毎月の現金出納検査", act + "235条の2第1項"],
+      ["決算の審査", act + "233条第2項"],
+      ["財務事務の監査", act + "199条第1項"]]],
+    [/資金不足|借入れ|借入金/u, "資金をどのように調達する予定ですか？", [
+      ["年度内の資金繰りのための一時借入", act + "235条の3"],
+      ["地方債を起こす", act + "230条"]]],
+    [/見積/u, "見積について何を確認しますか？", [
+      ["見積先の社数や見積書の要否", "見積先の数と見積書の要否"],
+      ["随意契約にできる場合", order + "167条の2第1項"]]],
+    [/伝票|起票/u, "どの手続の伝票ですか？", [
+      ["発注・支出負担行為の決裁", act + "232条の3"],
+      ["支出命令と支払いの確認", act + "232条の4"]]],
+    [/入札|開札|応札|辞退/u, "開札の結果はどうでしたか？", [
+      ["入札者が一人もいなかった", order + "167条の2第1項第8号"],
+      ["他の入札者がいた", act + "234条第3項"],
+      ["再度の入札でも落札者がいなかった", order + "167条の2第1項第8号"]]],
+    [/持ち越|繰り?越|年度をまた/u, "翌年度に持ち越す事情を教えてください。", [
+      ["事故などで年度内に完了できない", act + "220条第3項"],
+      ["予算で繰越明許費を定めた", act + "213条第1項"],
+      ["繰越計算書や議会報告を調べたい", order + "146条第2項"]]],
+    [/納品|納入|検収|届いた|前払|先払/u, "納品や支払いのどの段階ですか？", [
+      ["届いた品物の数量や履行を確認する", act + "234条の2第1項"],
+      [/研修|参加費|受講|講座/u.test(query) ? "受講料や参加費を前金払にする" : "品物が届く前に代金を払う", order + "163条"],
+      ["支出する年度を確認する", order + "143条"]]],
+    [/督促|督促状|滞納|貸付金|給食費|差し?押/u, "確認したい債権の種類はどれですか？", [
+      ["貸付金などの返済", order + "171条第1項"],
+      ["分担金・使用料などの納付", act + "231条の3第1項"],
+      ["債権管理の原則から調べたい", act + "240条第2項"]]],
+    [/契約|随契|保守|メーカー|製造元|署名|業者/u, "契約のどの点を確認しますか？", [
+      ["契約先を限定できる条件", order + "167条の2第1項第2号"],
+      ["契約書や電子記録による確定", act + "234条第5項"],
+      ["契約方法の選び方", act + "234条第1項"]]],
+    [/予算|旅費|流用|費目/u, "予算をどのように扱う予定ですか？", [
+      ["別の科目へ移す", act + "220条第2項"],
+      ["予備費を使う", act + "217条"],
+      ["補正予算を組む", act + "218条第1項"]]],
+    [/使用料|利用料|手数料|料金/u, "何に対する料金ですか？", [
+      ["施設の使用", act + "225条"], ["証明書などの事務", act + "227条"],
+      ["条例で定める事項", act + "228条第1項"]]],
+  ];
+  // An operation on a budget takes priority over the name of the expense.
+  const focus = budgetChange(query) ? "予算"
+    : /見積/u.test(query) ? "見積"
+    : /入札|応札|開札|辞退/u.test(query) && !/見積/u.test(query) ? "入札"
+    : /滞納|督促/u.test(query) ? "督促"
+    : /繰り?越|持ち越/u.test(query) ? "繰越"
+    : /納品|納入|検収|届いた|前払|先払/u.test(query) ? "納品"
+    : query;
+  const match = choices.find(([pattern]) => pattern.test(focus));
+  return match ? {question: match[1], options: match[2]}
+    : {question: "対象の手続や、何をいつ行う予定かを教えてください。", options: []};
+}
+
+function askForDetail(query, result, reason, clarification = followUp(query)) {
+  return {...result, points: [], confidence: {level: "weak", reason}, clarification,
+    searchHint: "根拠を絞り込むため、もう少し情報が必要です。"};
+}
+
 function createLawSearch(corpus) {
   const simplify = (text) => text.normalize("NFKC").replace(/[\s　]/gu, "");
   const numberPattern = "[〇零一二三四五六七八九十百千万0-9]+";
@@ -91,11 +393,15 @@ function createLawSearch(corpus) {
     const procedure = /手続|方法|どう|何を|誰が|書類/u.test(query);
     const timing = /いつ|期限|締切|何日|何月|までに|時期/u.test(query);
     const asksQuotes = /見積/u.test(query) && /何(?:社|人|通|件|者)|必要|省略|見積.{0,12}数|一社|1社|部数/u.test(query);
-    const missingBidder = /(?:入札者|応札者)(?:は|が)?(?:一(?:人|社|者)も|全く)?(?:いない|いません|ない|ありません|なし|0(?:人|社|者)?|ゼロ)|応札(?:は|が)?(?:ゼロ|0(?:件|者|社)?|なし)|誰(?:一人として|も).{0,12}(?:応札|入札)/u.test(query);
+    const absent = /(?:入札者|応札者)(?:は|が)?(?:(?:一|1)(?:人|社|者)も|全く)?(?:いない|いなかった|いません|ない|ありません|なし|0(?:人|社|者)?|ゼロ)|応札(?:は|が)?(?:ゼロ|0(?:件|者|社)?|なし)|誰(?:一人として|も).{0,12}(?:応札|入札)(?:しな|せず|しません)/u.test(query);
+    const present = /(?:入札者|応札者)(?:は|が|も)?(?:他にも)?(?:いました|います|いる|いた|ありました|あります|[1-9]\d*(?:人|者|社)(?:残|参加|います|いました|いる|いた))/u.test(query);
+    const uncertain = (present && absent) || /(?:入札者|応札者|応札).{0,18}(?:不明|未確認|かも(?:しれ|知れ)|かどうか|わけではな|とは限ら|とは言え|ではなく|ではない|か分から|か確認|か不確か)/u.test(query);
+    const missingBidder = absent && !uncertain;
     const individualBidder = /一社|1社|特定の会社|候補にしていた|依頼した事業者|参加予定/u.test(query);
     const bidderWithdrawal = /(?:入札|応札|随意契約|随契)/u.test(query) &&
       /参加(?:しなかっ|してい|せず)|応札(?:しなかっ|してい|しない|を取りやめ)|辞退|会社が来(?:なかっ|ません)/u.test(query);
-    const ambiguousNonParticipation = bidderWithdrawal && (individualBidder || !missingBidder);
+    const ambiguousNonParticipation = uncertain || (bidderWithdrawal && !present &&
+      (!missingBidder || (individualBidder && !/(?:入札者|応札者)(?:は|が)?(?:一人も|ゼロ|なし|いません|いなかった)/u.test(query))));
     const hasPublicPurchaseContext = /自治体|地方公共団体|自治法|地方公務|役所|庁舎|庁用|公共|財産|契約|備品|物品|調達|発注|入札|予定価格|少額|歳出|予算/u.test(query);
     const leasePrice = /賃貸借|賃借|リース|借り|借入れ/u.test(query) &&
       /年額|年単位|単年度分/u.test(query) && /総額|全期間|契約全体|全契約期間/u.test(query);
@@ -130,12 +436,15 @@ function createLawSearch(corpus) {
         (!paragraph || doc.paragraph === String(numberOf(paragraph))) &&
         (!item || doc.item === String(numberOf(item))) &&
         (orderQuery ? doc.law.title.endsWith("施行令") : !query.startsWith("地方自治法") || doc.law.title === "地方自治法"));
-      return { evidence: matches.map((doc) => ({ doc })), points: [], gaps: [] };
+      return { evidence: matches.map((doc) => ({ doc })), points: [], gaps: [],
+        confidence: matches.length ? {level: "direct", reason: "指定した条番号に一致しました。"}
+          : {level: "none", reason: "指定した条番号を収録版で確認できません。"} };
     }
     const explicitlyPrivate = /民間同士|私人間|私企業|個人旅行|家庭で/u.test(query);
     const mentionsLocalAuthority = /自治体|地方公共団体|自治法|市町村|都道府県|公金|役所/u.test(query);
     if (explicitlyPrivate && !mentionsLocalAuthority) {
-      return { evidence: [], points: [], gaps: ["この質問は、収録している地方自治体の財務会計の対象外です。"] };
+      return { evidence: [], points: [], gaps: ["この質問は、収録している地方自治体の財務会計の対象外です。"],
+        confidence: {level: "none", reason: "自治体の財務会計の範囲外です。"} };
     }
 
     const legalQuestion = /[？?]|か[。！!]?$|(?:です|ます|でしょう)か|いくら|いつ|上限|条件|どう|教え|知りたい|調べ|説明|必要|できる|少額/u.test(query);
@@ -154,6 +463,8 @@ function createLawSearch(corpus) {
     ));
     const act = "322AC0000000067";
     const order = "322CO0000000016";
+    const practical = practicalSearch(query, provision, act, order);
+    if (practical) return {...practical, confidence: {level: "candidate", reason: "相談の状況に対応する条文を選びました。"}};
     const afterClosing = /出納.{0,10}(?:閉鎖|締め|締切)/u.test(query);
     const mentionsIncome = /収入|歳入/u.test(query);
     const mentionsPayment = /支出|歳出|払/u.test(query);
@@ -164,7 +475,9 @@ function createLawSearch(corpus) {
     ].filter(([word]) => query.includes(word));
     const comparison = [
       [/監査請求/u.test(query) && afterClosing && /期限|日|何年/u.test(query), [[act, "242", "2"], [act, "235_5", "1"]]],
-      [collectionTypes.length > 1, collectionTypes.map(([, reference]) => reference)],
+      [collectionTypes.length > 1, [
+        ...(/条例/u.test(query) ? [[act, "228", "1"]] : []),
+        ...collectionTypes.map(([, reference]) => reference)]],
       [/入札保証金/u.test(query) && /契約保証金/u.test(query), [[order, "167_7", "1"], [order, "167_16", "1"]]],
       [/行政財産/u.test(query) && /普通財産/u.test(query) && /貸/u.test(query), [[act, "238_4", "1"], [act, "238_5", "1"]]],
       [afterClosing && mentionsIncome && mentionsPayment || /過年度収入/u.test(query) && /過年度支出/u.test(query),
@@ -303,7 +616,7 @@ function createLawSearch(corpus) {
       [/一般競争入札/u.test(query) && /公告/u.test(query) && /資格|無効/u.test(query),
         [[order, "167_6", "1"], [order, "167_6", "2"]]],
       [/入札書/u.test(query) && /撤回|差し替/u.test(query), [[order, "167_8", "3"]]],
-      [/落札/u.test(query) && /同額|同価/u.test(query), [[order, "167_9", "1"]]],
+      [(/落札/u.test(query) && /同額|同価/u.test(query)) || (/入札|落札/u.test(query) && /くじ|抽選/u.test(query)), [[order, "167_9", "1"]]],
       [/徴収停止/u.test(query) && /債権.{0,4}免除|履行延期.{0,12}免除/u.test(query),
         [[order, "171_5", "1"], [order, "171_7", "1"]]],
       [/第三者|転貸/u.test(query) && /貸付|貸し付|転貸/u.test(query) && /免除/u.test(query),
@@ -439,6 +752,7 @@ function createLawSearch(corpus) {
         [[act, "225", "1"], [act, "238_4", "7"]]],
       [/予備費/u.test(query) && /議会.{0,16}(?:否決|退け|認められな)/u.test(query), [[act, "217", "2"]]],
       [/出納(?:整理|を締め切|の締切)/u.test(query) && /期間|何月|いつ|締切/u.test(query), [[act, "235_5", "1"]]],
+      [/歳計現金/u.test(query) && /安全|確実|効率|有利/u.test(query), [[act, "235_4", "1"], [order, "168_6", "1"]]],
       [/歳入歳出.{0,8}現金|歳計現金/u.test(query) && /金融機関|預け|預金|保管/u.test(query), [[order, "168_6", "1"]]],
       [/監査請求/u.test(query) && /期間|期限|何年|1年|一年|正当な理由/u.test(query), [[act, "242", "2"]]],
       [/公の施設|公共施設|自治体の施設|市民会館/u.test(query) && /使用料|利用料/u.test(query), [[act, "225", "1"]]],
@@ -448,21 +762,48 @@ function createLawSearch(corpus) {
       [/支出命令/u.test(query) || (/会計管理者/u.test(query) && /長の命令|長が命じ|支出.{0,12}確認/u.test(query)), [[act, "232_4", "1"], [act, "232_4", "2"]]],
       [/支出負担行為|支出の原因/u.test(query) && /従う|契約|法令|予算/u.test(query), [[act, "232_3", "1"]]],
       [/剰余金|決算.{0,24}(?:余った|余り|基金)/u.test(query), [[act, "233_2", "1"]]],
-      [/契約の履行の確保|(?:納品|納入|給付|契約).{0,30}(?:検査|監督)/u.test(query),
+      [/契約の履行の確保|(?:納品|納入|給付|契約|履行).{0,30}(?:検査|監督)/u.test(query),
         [[act, "234_2", "1"], [order, "167_15", "2"], [order, "167_15", "1"], [order, "167_15", "3"], [order, "167_15", "4"]]],
       [/長期継続契約/u.test(query), [[act, "234_3", "1"], [order, "167_17", "1"]]],
       [/行政財産|行政目的に使う財産/u.test(query) && /貸|管理及び処分/u.test(query), [[act, "238_4", "1"], [act, "238_4", "2"]]],
       [/基金/u.test(query) && /設置|設け|作る|積み立て/u.test(query), [[act, "241", "1"]]],
+      // Require both the procedure and its object or purpose before lexical ranking.
+      [/随契|随意契約|特命/u.test(query) && /(?:メーカー|製造元|一社|1社)しか|相手方を限定/u.test(query),
+        [[order, "167_2", "1", "2"], [order, "167_2", "1"], [act, "234", "2"]]],
+      [/継続費/u.test(query) && /総額|年割額/u.test(query), [[act, "212", "1"], [act, "212", "2"]]],
+      [/債務負担行為/u.test(query) && /予算/u.test(query) && !/比較|違い/u.test(query), [[act, "214", "1"]]],
+      [/繰越明許費/u.test(query) && /計上|予算で定め|設定の条件/u.test(query) && !/計算書|報告/u.test(query), [[act, "213", "1"]]],
+      [/事故繰越/u.test(query) && /根拠|契約後|中断/u.test(query), [[act, "220", "3"], [order, "150", "3"], [order, "146", "2"]]],
+      [/戻入/u.test(query) && /誤|過渡|支払/u.test(query), [[order, "159", "1"]]],
+      [/口座振替/u.test(query) && /支出|振込|支払/u.test(query) && !/歳入|納付/u.test(query), [[order, "165_2", "1"]]],
+      [/隔地払/u.test(query) && /送金|受取|方法/u.test(query), [[order, "165", "1"], [order, "165", "2"]]],
+      [/使用料/u.test(query) && /徴収|取る/u.test(query) && !/督促|指定管理|滞納|免除/u.test(query), [[act, "225", "1"]]],
+      [/貸付金/u.test(query) && /督促/u.test(query) && /返済|履行期限/u.test(query), [[order, "171", "1"], [act, "240", "2"]]],
+      [/公有財産/u.test(query) && /分類|範囲/u.test(query), [[act, "238", "3"], [act, "238", "4"], [act, "238", "1", "1"]]],
+      [/行政財産/u.test(query) && /目的外使用|使用許可/u.test(query), [[act, "238_4", "7"], [act, "238_4", "8"]]],
+      [/財産|土地|資産/u.test(query) && /無償譲渡|無償で譲/u.test(query), [[act, "237", "2"]]],
     ].find(([matches]) => matches)?.[1] ?? [];
     const fiscalSources = (comparison ?? financeTopic).map((reference) => provision(...reference)).filter(Boolean);
     const localQuoteWarning = "見積先の数や見積書の要否は、表示した国の根拠から確認できません。対象自治体の規則や事務要領を確認してください。";
     const guaranteeForfeiture = fiscalSources[0] === provision(act, "234", "4") &&
       fiscalSources.includes(provision(order, "167_7", "2"));
     if (ambiguousNonParticipation && !guaranteeForfeiture) {
-      return {
+      return askForDetail(query, {
         evidence: [], points: [],
         gaps: ["参加しなかった業者がいるのか、入札者が一人もいなかったのかを区別できませんでした。入札結果を確認し、該当する状況を入力してください。"],
-      };
+        local: true,
+        localChecks: ["一社の辞退と入札者全員の不在を区別し、開札調書で他の入札者の有無と落札結果を確認してください。随意契約への変更を検討する前に契約規則の手続を確認してください。"],
+      }, "一部の業者の辞退だけでは、他の入札者の有無が分かりません。");
+    }
+    const confirmed = !comparison && !guaranteeForfeiture && (
+      (present && (bidderWithdrawal || /他の入札者|他の応札者/u.test(query)) && !uncertain && provision(act, "234", "3")) ||
+      (best !== provision(act, "231_3", "1") && /使用料|分担金/u.test(query) && /督促/u.test(query) && !/手数料|時効|強制徴収|差押/u.test(query) &&
+        provision(act, "231_3", "1")) ||
+      (/契約方法|契約の方法/u.test(query) && /種類|どんな|何が|以外|選択肢/u.test(query) &&
+        !missingBidder && provision(act, "234", "1")));
+    if (confirmed && (!fiscalSources.length || present)) {
+      return {evidence: [{doc: confirmed}], points: [{doc: confirmed, text: confirmed.text}], gaps: [],
+        confidence: {level: "direct", reason: "明記された手続や条件に対応する条文を選びました。"}};
     }
     const targeted = (comparison ? fiscalSources[0] : null) ??
       (fiscalSources[0]?.article === "167_2" ? fiscalSources[0] : null) ??
@@ -474,11 +815,48 @@ function createLawSearch(corpus) {
     const hasContextualExpansion = hasExpansion && hasPublicPurchaseContext;
     const personalQuestion = /家庭|個人的|民間同士|個人旅行|中学生|基礎知識|初心者/u.test(query) &&
       !hasPublicPurchaseContext && !targeted;
+    // An identified subject alone cannot justify answering a procedural question.
+    // Keep explicit routes above, and ask before falling back to incidental text hits.
+    if (!targeted && !personalQuestion && !headingMatch) {
+      const empty = {evidence: [], points: [], gaps: []};
+      const vague = [
+        [/基金/u, /設置|運用|処分|取崩|積立|目的外|管理方法/u],
+        [/監査委員/u, /現金|出納|財務監査|審査|決定|合議|任期|勧告|公表|監査請求/u],
+        [/決算/u, /調製|監査|審査|剰余金|認定|提出期限|公表/u],
+        [/滞納/u, /使用料|分担金|税|貸付|督促|時効|給食費|差押|家賃/u],
+        [/契約/u, /入札|金額|契約書|確定|随意|契約方法|検査|解除|保証|履行/u],
+      ].some(([subject, specific]) => subject.test(query) && !specific.test(query) &&
+        /担当|相談|引き継|引継|準備|最初|どうす|何を|処理|どう進|手順|順序|注意点|何から/u.test(query));
+      if (vague) return askForDetail(query, empty,
+        "対象は分かりましたが、確認する手続によって根拠が異なります。");
+      if (/見積書/u.test(query) && !asksQuotes && /処理|進め|どうす|次に|次は|受け取/u.test(query))
+        return askForDetail(query, empty, "見積書を受け取った後の確認事項が複数あります。");
+      if (/入札|応札/u.test(query) && /降り|降ろ|取り下げ|不参加/u.test(query) && !present)
+        return askForDetail(query, empty, "参加を取りやめた業者以外の入札状況を確認してください。");
+      if (/繰り?越|持ち越/u.test(query) && /準備|何から|どの手続/u.test(query) &&
+          !/明許費|計算書|事故|継続費/u.test(query))
+        return askForDetail(query, empty, "繰越の理由と現在の段階を確認してください。");
+      if ((/届いた|受領した|納品処理/u.test(query) && /処理|次に|迷って/u.test(query) &&
+          !/年度所属|履行|検査|検収|納品日/u.test(query)) ||
+          (/納入|納品/u.test(query) && /支払/u.test(query) && /順番|前後|どちらが先/u.test(query)))
+        return askForDetail(query, empty, "納品後の検査、支払い、年度の扱いでは参照先が異なります。");
+      if (/督促状/u.test(query) && /納期限|滞納/u.test(query) && !/使用料|貸付|分担金|債権|手数料|税/u.test(query))
+        return askForDetail(query, empty, "債権の種類が分かると督促の規定を絞れます。");
+      const inferred = inferFinanceTopic(query, provision, act, order);
+      if (inferred) return inferred;
+      if (budgetChange(query) && !/補正|流用|予備費|繰り?上|繰り?越|年度経過/u.test(query))
+        return askForDetail(query, empty, "予算を変更する方法によって確認先が異なります。");
+      if (/繰り?越/u.test(query) && /議会/u.test(query) && !/明許費|事故|計算書|報告|議決|継続費/u.test(query))
+        return askForDetail(query, empty, "予算で繰越を定める段階と繰越後の議会報告では手続が異なります。");
+    }
     if (!targeted && (personalQuestion || !best || scores.get(best) < 2 ||
         (legalQuestion && !hasContextualExpansion && !headingMatch && !strongHeading && covered < 2))) {
-      return asksQuotes
+      const empty = asksQuotes
         ? { evidence: [], points: [], gaps: [localQuoteWarning], local: true, localQuote: true }
         : { evidence: [], points: [], gaps: [] };
+      if (personalQuestion || !query || /天気|予報|量子コンピュータ/u.test(query))
+        return {...empty, confidence: {level: "none", reason: "収録範囲の手続を特定できません。"}};
+      return askForDetail(query, empty, "原文と対応する手掛かりが足りません。");
     }
     const evidence = [];
     function add(doc, via) {
@@ -694,9 +1072,52 @@ function createLawSearch(corpus) {
     if (asksQuotes && !points.some(({ text }) => /見積/u.test(text))) {
       gaps.add(localQuoteWarning);
     }
-    return { evidence, points, gaps: [...gaps], local: local || asksQuotes, localChecks, localQuote: gaps.has(localQuoteWarning) };
+    const result = { evidence, points, gaps: [...gaps], local: local || asksQuotes, localChecks, localQuote: gaps.has(localQuoteWarning) };
+    const lexicalOnly = !targeted && !headingMatch && !emptyBid && !tableRule;
+    const sparse = covered < 2 || covered * 2 < originalTerms.length;
+    const corroborated = [
+      [act, "231_3", /使用料|分担金/u],
+      [act, "214", /債務/u], [act, "217", /予備費/u], [act, "224", /分担|便益/u],
+      [act, "237", /財産|譲渡/u], [act, "234_3", /電気|長期継続/u],
+      [order, "161", /前渡/u], [order, "167_2", /緊急|少額|見積/u],
+    ].some(([id, article, pattern]) => primary.law.id === id && primary.article === article && pattern.test(query));
+    const timingConflict = primary.article === "167_2" && /納入|納品/u.test(query) &&
+      /前払|先払|支払期限/u.test(query) && !wantsAmount;
+    const inconsistent = (/開札|入札/u.test(query) && /参加者ゼロ|応募者がいな/u.test(query) && !missingBidder) ||
+      (/予算/u.test(query) && /別の節|別の項/u.test(query) && primary.article !== "220");
+    if (timingConflict || inconsistent || (lexicalOnly && !strongHeading && !corroborated && sparse)) {
+      return askForDetail(query, result, timingConflict
+        ? "購入金額と支払いの時期では確認する規定が異なります。"
+        : "一部の語句が一致しましたが、質問の論点を特定できません。");
+    }
+    return {...result, confidence: targeted || headingMatch || emptyBid || tableRule
+      ? {level: "direct", reason: "質問の論点または見出しに対応する条文があります。"}
+      : {level: "candidate", reason: "質問と条文に共通する語句から候補を選びました。"}};
   }
-  return search;
+  return function searchWithContext(rawQuery, previousQuery) {
+    const result = search(rawQuery);
+    if (typeof previousQuery !== "string" || !previousQuery || previousQuery.length > 200) return result;
+    const reply = simplify(rawQuery).replace(/[。!]+$/u, "");
+    if (!result.clarification && reply.length > 24) return result;
+    const prior = search(previousQuery).clarification;
+    if (!prior) return result;
+    const selected = prior.options.find(([label]) => simplify(label) === reply);
+    if (selected) return search(selected[1]);
+    if (prior.question === "開札の結果はどうでしたか？") {
+      if (/^(?:一人も|一社も|誰も)(?:いない|いなかった|いませんでした|いません)$/u.test(reply))
+        return search("入札者が一人もいなかった");
+      if (/^他に(?:も)?(?:いる|いた|います|いました)$/u.test(reply))
+        return search("他の入札者がいた");
+    }
+    if (prior.question.includes("債権の種類") && /^(?:施設の)?(?:使用料|分担金)(?:です)?$/u.test(reply))
+      return search("地方自治法第231条の3第1項");
+    if (result.clarification?.question !== prior.question &&
+        !/^(?:まだ)?(?:不明|分かりません|わかりません|未確認)(?:です)?$/u.test(reply)) return result;
+    return {...result, points: [], unresolved: true, clarification: null,
+      searchHint: "補足だけでは根拠を絞れませんでした。",
+      confidence: {level: "weak", reason: "分かっている事実に合う項目を選ぶか、手続名を指定して検索できます。"},
+      alternatives: prior.options};
+  };
 }
 
 if (typeof module !== "undefined") module.exports = { createLawSearch };

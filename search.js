@@ -202,9 +202,47 @@ function renderDecisionCoverage(question) {
   if (decision?.materials && !guide?.matches(".finance-checklist")) panel.append(element("p", `確認資料　${decision.materials}`));
   panel.hidden = false;
 }
+function renderConfidence({confidence, clarification, unresolved, alternatives}) {
+  const labels = {direct: "根拠を特定", candidate: "関連する候補", weak: "追加確認が必要", none: "該当なし"};
+  const info = document.querySelector("#confidence");
+  info.append(element("strong", labels[confidence.level]), confidence.reason);
+  info.hidden = false;
+  const original = new URL(location.href).searchParams.get("from");
+  if (original && original !== query) {
+    const back = document.querySelector("#original-question");
+    const link = questionLink(original);
+    back.append("元の質問に戻る　", link);
+    back.hidden = false;
+  }
+  if (!clarification && !unresolved) return;
+  document.querySelector("#clarification").hidden = false;
+  document.querySelector("#followup-title").textContent = unresolved
+    ? (alternatives.length ? "確認できる手続" : "手続名や条番号で検索") : clarification.question;
+  const options = document.querySelector("#followup-options");
+  const from = unresolved && original ? original : query;
+  const url = q => `?${new URLSearchParams({q, from})}#results-title`;
+  for (const [label, target] of clarification?.options ?? alternatives) {
+    const link = element("a", label);
+    link.href = url(target);
+    options.append(link);
+  }
+  const edit = document.querySelector("#refined-query");
+  edit.value = query;
+  edit.addEventListener("input", () => edit.setCustomValidity(""));
+  document.querySelector("#refine").addEventListener("submit", event => {
+    event.preventDefault();
+    if (!edit.value.trim() || edit.value.trim() === query.trim()) {
+      edit.setCustomValidity("対象や状況を補足してから再検索してください。");
+      edit.reportValidity();
+      return;
+    }
+    location.assign(url(edit.value.trim()));
+  });
+}
 if (query !== null && !query.trim()) status.textContent = "検索する用語や質問を入力してください。";
 if (query?.trim()) {
-  const result = search(query.trim());
+  const result = search(query.trim(), new URL(location.href).searchParams.get("from"));
+  const pending = result.clarification || result.unresolved;
   const hasPurchaseEvidence = result.points.some(({ doc }) => doc.table === "別表第五" && doc.category?.includes("財産の買入れ"));
   const isSmallContractOverview = query.trim() === "少額随意契約" && result.evidence.some(({ doc }) => (
     doc.law.id === "322CO0000000016" && doc.article === "167_2" && doc.paragraph === "1" && doc.item === "1"
@@ -212,14 +250,24 @@ if (query?.trim()) {
   purchaseGuide.hidden = !(hasPurchaseEvidence || isSmallContractOverview);
   document.querySelector("#guide-title").textContent = "関連する解説";
   document.querySelector("#source-heading").hidden = !result.evidence.length;
-  status.textContent = result.evidence.length
+  status.textContent = result.searchHint ?? (result.evidence.length
     ? `根拠候補 ${result.evidence.length}件${!result.points.length ? "。この検索では要約を表示できません。"
       : result.gaps.length ? "。確認できた範囲の要点です。未確認の事項も参照してください。" : ""}`
-    : "質問に対応する根拠を特定できませんでした。用語や条番号を変えるか、e-Govで関連法令を確認してください。";
+    : "質問に対応する根拠を特定できませんでした。用語や条番号を変えるか、e-Govで関連法令を確認してください。");
+  renderConfidence(result);
   renderEvidence(result.evidence);
+  if (pending && result.evidence.length) {
+    const details = element("details");
+    details.append(element("summary", "語句が一致した参考条文を表示（関連性は未確認）"));
+    evidence.before(details);
+    details.append(evidence);
+    document.querySelector("#source-heading").hidden = true;
+  }
   renderAnswer(result.points);
-  renderFinanceRuleForms(result, query);
-  renderDecisionCoverage(query);
+  if (!pending) {
+    renderFinanceRuleForms(result, query);
+    renderDecisionCoverage(query);
+  }
   localCheck.hidden = !result.local;
   if (result.localChecks?.length) {
     localCheck.querySelector("ul").replaceChildren(...result.localChecks.map((check) => element("li", check)));
