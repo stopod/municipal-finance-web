@@ -2,7 +2,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const crypto = require("node:crypto");
-const dir = path.join(__dirname, "../specs/032-clause-precision");
+const dir = path.join(__dirname, "../specs/036-direct-completeness");
 const load = name => fs.readFileSync(path.join(dir, name), "utf8").trim();
 const input = load("../024-clarification-evaluation/cases.tsv");
 const cases = input.split(/\r?\n/).map(line => {
@@ -74,7 +74,7 @@ module.exports = async function run({page, send, evaluate, until}) {
     }
   }
   const record = {digest, rows};
-  fs.writeFileSync(path.join(dir, "results.json"), JSON.stringify(record, null, 2) + "\n");
+  fs.writeFileSync(path.join(dir, "clarifications.json"), JSON.stringify(record, null, 2) + "\n");
   report(record);
 };
 
@@ -124,7 +124,7 @@ function report(record) {
       a.asked ? a.repeat : null, b.asked, b.initial];
     table.push("|" + a.id + "|" + cells.map(mark).join("|") + "|");
   }
-  fs.writeFileSync(path.join(dir, "breakdown.md"), table.join("\n") + "\n");
+  fs.writeFileSync(path.join(dir, "clarifications.md"), table.join("\n") + "\n");
   for (const need of [true, false]) {
     const group = summary.filter(r => r.need === need);
     for (const key of ["asked", "focused", "initial", "selected", "edited", "repeat", "hasAnswer", "selectedRepeat"]) {
@@ -136,4 +136,4 @@ function report(record) {
     }
   }
 }
-if (require.main === module) report(JSON.parse(load("results.json")));
+if (require.main === module) report(JSON.parse(load("clarifications.json")));

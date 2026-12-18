@@ -10,10 +10,18 @@ const regression = process.argv[2] === "--assessment-032-regression";
 const current = "specs/032-clause-precision";
 const fresh = regression || revision || process.argv[2] === "--assessment-028";
 const independent = updated || process.argv[2] === "--assessment-031";
-const original = independent ? "specs/031-independent-assessment" : fresh ? "specs/028-fresh-assessment" : "specs/026-unseen-assessment";
-const feature = updated || regression ? current : revisions[revision] ?? (fresh || independent ? original : "specs/027-relevance-routing");
+const followups = {
+  "034": "specs/034-context-answers",
+  "035": "specs/035-misdirection-guards",
+  "036": "specs/036-direct-completeness",
+};
+const version = process.argv[2]?.match(/^--assessment-(034|035|036)$/)?.[1];
+const contextual = Boolean(version);
+const sufficiency = contextual || process.argv[2] === "--assessment-033";
+const original = sufficiency ? "specs/033-answer-sufficiency" : independent ? "specs/031-independent-assessment" : fresh ? "specs/028-fresh-assessment" : "specs/026-unseen-assessment";
+const feature = contextual ? followups[version] : updated || regression ? current : revisions[revision] ?? (fresh || independent || sufficiency ? original : "specs/027-relevance-routing");
 const baseline = process.argv[2] === "--assessment-before";
-const dir = feature === original ? feature : feature + (regression ? "/previous" : baseline ? "/before" : "/after");
+const dir = contextual || feature === original ? feature : feature + (regression ? "/previous" : baseline ? "/before" : "/after");
 const read = file => fs.readFileSync(path.join(root, file), "utf8").replaceAll("\r", "").trim();
 const input = read(original + "/cases.txt");
 const normalize = text => text.normalize("NFKC").replace(/[\p{P}\s]/gu, "");
@@ -22,11 +30,14 @@ const cases = input.split(/^# /mu).filter(Boolean).flatMap((block, group) => {
   const [topic, ...lines] = block.trim().split("\n");
   assert.equal(lines.length, 10, topic);
   return lines.map((line, i) => {
-    const fields = line.split(" ");
+    const [scenario, criterion, extra] = line.split("\t");
+    assert.equal(extra, undefined);
+    assert.equal(Boolean(criterion), sufficiency);
+    const fields = scenario.split(" ");
     assert.equal(fields.length, i < 6 ? 2 : 4, line);
     const [ref, query, detail, choice] = fields;
     const source = ref.replace(/^法/, "地方自治法第").replace(/^令/, "地方自治法施行令第");
-    return {id: String.fromCharCode(65+group) + (i+1), topic, query, source, detail, choice};
+    return {id: String.fromCharCode(65+group) + (i+1), topic, query, source, detail, choice, criterion};
   });
 });
 assert.equal(cases.length, 100);
@@ -40,8 +51,8 @@ if (alternate) {
 }
 const list = folder => fs.readdirSync(path.join(root,folder), {withFileTypes:true}).flatMap(e =>
   e.isDirectory() ? list(folder + "/" + e.name) : [folder + "/" + e.name]);
-const previous = [...list("evaluation"), ...list("specs").filter(f => !f.startsWith(original + "/") && !f.startsWith(feature + "/") &&
-  !f.startsWith(current + "/") && (independent || !Object.values(revisions).some(folder => f.startsWith(folder + "/")))),
+const previous = [...list("evaluation"), ...list("specs").filter(f => !/^specs\/03[456]-/.test(f) && !f.startsWith(original + "/") && !f.startsWith(feature + "/") &&
+  (sufficiency || (!f.startsWith(current + "/") && (independent || !Object.values(revisions).some(folder => f.startsWith(folder + "/")))))),
   ...list("scripts").filter(f => !f.endsWith("assessment.cjs")), "content/question-catalog.js", "law-search.js"]
   .filter(f => /\.(json|txt|md|tsv|cjs|js)$/.test(f));
 const queries = cases.flatMap(c => [c.query, c.detail].filter(Boolean)).map(normalize);
@@ -63,7 +74,13 @@ const matches = (title, expected) => new RegExp("^"+expected+"(?![0-9]|の[0-9])
 for (const c of cases) assert([...units.keys()].some(t => matches(t,c.source)), c.source);
 const stamp = {cases:digest(input), corpus:digest(corpus), app:digest(["index.html","law-search.js","search.js","styles.css"].map(read).join("\n"))};
 console.log("Checked 100 questions and 40 edits against", previous.length, "files",stamp.cases);
-if (independent) {
+if (sufficiency) {
+  const frozen = JSON.parse(read(current + "/after/results.json")).stamp;
+  if (!contextual && require.main !== module) assert.equal(stamp.app, frozen.app);
+  assert.deepEqual(stamp, {...frozen, app:stamp.app, cases:"26959377162d0d5de47ee800dfa5ccf6753f3adb389dd5974699f92430761f4c"});
+  stamp.rubric = digest(read(original + "/data-model.md"));
+  assert.equal(stamp.rubric, "ea5eb97123ee3e27cae8d723b71c51ce18781c3d4d2edf0feb6ce8c86026afe7");
+} else if (independent) {
   const frozen = JSON.parse(read(revisions["030"] + "/after/results.json")).stamp;
   assert.equal(stamp.cases, "6f4e38c29cb7ee021827eb53a596a9daf387eae2f8271196bf312febe090aa7f");
   assert.equal(stamp.corpus, frozen.corpus);
@@ -149,6 +166,8 @@ function report(record, corrected = false) {
   const save = (name, text) => write((corrected ? "corrected-" : "") + name, text);
   const archived = (fresh || independent) && !updated && !regression && require.main === module;
   const expected = {...stamp};
+  if (sufficiency && !contextual) expected.app = JSON.parse(read(current + "/after/results.json")).stamp.app;
+  if (contextual && version !== "036" && require.main === module) expected.app = JSON.parse(read(feature + "/results.json")).stamp.app;
   if (archived) expected.app = independent || revision === "030"
     ? "f4aedaec11098899fa8d6296509273d066d265c995d80da682d38bfdd091dd07"
     : revision ? "392f9bc2957e03800061d96783ef7290990348bfd32eaf6d80130f0bd1c159b8" : JSON.parse(read("specs/027-relevance-routing/after/results.json")).stamp.app;
@@ -210,9 +229,9 @@ function report(record, corrected = false) {
   const pos = n => n===null ? "—" : n || "×";
   for (const r of rows) lines.push("|"+[r.id,r.query,r.source,(r.need?"要":"不要")+"／"+(r.ask?"あり":"なし"),
     pos(r.initial),pos(r.selected),pos(r.edited),r.path,r.lead].join("|")+"|");
-  const table = lines.join("\n").replace("(cases.txt)", feature === original ? "(cases.txt)" : "(../../"+original.split("/")[1]+"/cases.txt)");
-  const heading = "# " + (updated || regression ? "032" : independent ? "031" : revision || "028") + (alternate ? " 補足検査（D7で支出を選択）" : "");
-  save("breakdown.md",fresh || independent ? table.replace("# 026", heading + (corrected ? " 訂正版（G2・J4）" : "")).replace("(results.json)", "(" + prefix + "results.json)") : table.replace("(cases.txt)", "(../../026-unseen-assessment/cases.txt)"));
+  const table = lines.join("\n").replace("(cases.txt)", contextual ? "(../033-answer-sufficiency/cases.txt)" : feature === original ? "(cases.txt)" : "(../../"+original.split("/")[1]+"/cases.txt)");
+  const heading = "# " + (contextual ? version : sufficiency ? "033" : updated || regression ? "032" : independent ? "031" : revision || "028") + (alternate ? " 補足検査（D7で支出を選択）" : "");
+  save("breakdown.md", table.replace("# 026", (fresh || independent || sufficiency ? heading : "# 026") + (corrected ? " 訂正版（G2・J4）" : "")).replace("(results.json)", "(" + prefix + "results.json)"));
   save("summary.json",JSON.stringify(summary,null,2));
   if (corrected) return;
   const follow = ["# 追加質問と回答後の結果", "",
@@ -228,6 +247,44 @@ function report(record, corrected = false) {
     follow.push("|"+[r.id,r.query,initial.prompt,label,r.detail || "—",outcome].join("|")+"|");
   }
   write("followups.md",follow.join("\n"));
+  if (sufficiency && fs.existsSync(path.join(root,dir,"review.tsv"))) {
+    const grades = read(dir + "/review.tsv").split("\n");
+    assert.equal(grades.length, rows.length);
+    const labels = {S:"十分", P:"部分的", R:"原文頼み", Q:"未解決", W:"誤誘導"};
+    const reviewed = rows.map((row,i) => {
+      const [id, grade, note, extra] = grades[i].split("\t");
+      assert.equal(id,row.id);
+      assert(Object.hasOwn(labels,grade) && note && !extra, id);
+      const {initial,selected,edited} = record.rows[i];
+      const state = selected || edited || initial;
+      if (grade === "S") assert(row.final && (state.answers.length || state.guidance.length), id);
+      if (grade === "R") assert(row.final, id);
+      if (grade === "Q") assert(!row.final, id);
+      return {...row, grade, note, state};
+    });
+    const report = ["# " + (contextual ? version : "033") + " 回答の十分性", "",
+      "[事前基準](data-model.md)に従い、選択・補足を含む最終画面の説明を点検した。原文の順位は候補内での位置。", "",
+      "|対象|件数|原文一致|十分|部分的|原文頼み|未解決|誤誘導|", "|---|---:|---:|---:|---:|---:|---:|---:|"];
+    function tally(label, data) {
+      const n = f => data.filter(f).length;
+      report.push("|" + [label, data.length, n(r=>r.final), ...Object.keys(labels).map(g=>n(r=>r.grade===g))].join("|") + "|");
+    }
+    tally("全体",reviewed);
+    tally("直接相談",reviewed.filter(r=>!r.need));
+    tally("要確認相談",reviewed.filter(r=>r.need));
+    for (const topic of new Set(rows.map(r=>r.topic))) tally(topic,reviewed.filter(r=>r.topic===topic));
+    report.push("", "## 設問別の判断", "", "|ID|経路|原文順位|必要な説明|判定|理由|","|---|---|---:|---|---|---|");
+    for (const r of reviewed) report.push("|" + [r.id,r.path,pos(r.final),r.criterion,labels[r.grade],r.note].join("|") + "|");
+    report.push("", "## 採点した表示文", "");
+    for (const {id,query,detail,state} of reviewed) {
+      report.push("### " + id + "　" + query, "");
+      if (detail) report.push("想定した補足　" + detail, "");
+      const display = [state.prompt, ...state.answers, ...state.guidance].filter(Boolean);
+      report.push(...(display.length ? display : ["要点・確認事項なし"]).map(t=>"> "+t.replaceAll("\n","\n> ")), "");
+    }
+    write("sufficiency.md",report.join("\n").trimEnd());
+    console.log(report.slice(6,9).join("\n"));
+  }
 }
 if (require.main===module && fs.existsSync(path.join(root,file))) report(JSON.parse(read(file)));
 

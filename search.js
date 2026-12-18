@@ -223,7 +223,7 @@ function renderConfidence({confidence, clarification, unresolved, alternatives})
   const url = q => `?${new URLSearchParams({q, from})}#results-title`;
   for (const [label, target] of clarification?.options ?? alternatives) {
     const link = element("a", label);
-    link.href = url(target);
+    link.href = `?${new URLSearchParams({q: target, from, choice: label})}#results-title`;
     options.append(link);
   }
   const edit = document.querySelector("#refined-query");
@@ -241,7 +241,8 @@ function renderConfidence({confidence, clarification, unresolved, alternatives})
 }
 if (query !== null && !query.trim()) status.textContent = "検索する用語や質問を入力してください。";
 if (query?.trim()) {
-  const result = search(query.trim(), new URL(location.href).searchParams.get("from"));
+  const params = new URL(location.href).searchParams;
+  const result = search(query.trim(), params.get("from"), params.get("choice"));
   const pending = result.clarification || result.unresolved;
   const hasPurchaseEvidence = result.points.some(({ doc }) => doc.table === "別表第五" && doc.category?.includes("財産の買入れ"));
   const isSmallContractOverview = query.trim() === "少額随意契約" && result.evidence.some(({ doc }) => (
