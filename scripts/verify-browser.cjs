@@ -9,9 +9,10 @@ const { setTimeout: delay } = require("node:timers/promises");
 
 (async () => {
   const profile = await fs.mkdtemp(join(tmpdir(), "municipal-verify-"));
-  const assessment = ["--assessment", "--assessment-before", "--assessment-028"].includes(process.argv[2]);
+  const assessment = /^--assessment(?:-before|-0(?:28|29|30|31|32)|-032-regression)?$/.test(process.argv[2]);
   const practical = assessment || ["--practical", "--fresh", "--unseen", "--clarification-eval"].includes(process.argv[2]);
-  const chromePath = process.argv[practical ? 3 : 2] ?? "C:/Program Files/Google/Chrome/Application/chrome.exe";
+  const chromePath = process.argv.slice(practical ? 3 : 2).find(arg => arg !== "--check-choice")
+    ?? "C:/Program Files/Google/Chrome/Application/chrome.exe";
   const chrome = spawn(chromePath,
     ["--headless", "--disable-gpu", "--no-first-run", "--remote-debugging-port=0", "--user-data-dir=" + profile, "about:blank"],
     { windowsHide: true, stdio: "ignore" });

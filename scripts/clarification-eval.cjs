@@ -2,7 +2,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const crypto = require("node:crypto");
-const dir = path.join(__dirname, "../specs/027-relevance-routing");
+const dir = path.join(__dirname, "../specs/032-clause-precision");
 const load = name => fs.readFileSync(path.join(dir, name), "utf8").trim();
 const input = load("../024-clarification-evaluation/cases.tsv");
 const cases = input.split(/\r?\n/).map(line => {

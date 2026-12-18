@@ -2,7 +2,7 @@ const fs = require("node:fs/promises");
 const assert = require("node:assert/strict");
 const dir = "specs/019-practical-scenarios/";
 const previous = "specs/021-practical-holdout/";
-const output = "specs/027-relevance-routing/regression/";
+const output = "specs/032-clause-precision/regression/";
 
 module.exports = async function ({page, send, evaluate, until}) {
   const groups = (await fs.readFile(dir + "cases.txt", "utf8")).trim().split(/\r?\n\r?\n/);

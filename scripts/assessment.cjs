@@ -3,11 +3,17 @@ const fs = require("node:fs");
 const path = require("node:path");
 const {createHash} = require("node:crypto");
 const root = path.join(__dirname, "..");
-const fresh = process.argv[2] === "--assessment-028";
-const original = fresh ? "specs/028-fresh-assessment" : "specs/026-unseen-assessment";
-const feature = fresh ? original : "specs/027-relevance-routing";
+const revisions = {"029":"specs/029-context-relevance", "030":"specs/030-direct-answers"};
+const revision = /^--assessment-(029|030)$/.exec(process.argv[2])?.[1];
+const updated = process.argv[2] === "--assessment-032";
+const regression = process.argv[2] === "--assessment-032-regression";
+const current = "specs/032-clause-precision";
+const fresh = regression || revision || process.argv[2] === "--assessment-028";
+const independent = updated || process.argv[2] === "--assessment-031";
+const original = independent ? "specs/031-independent-assessment" : fresh ? "specs/028-fresh-assessment" : "specs/026-unseen-assessment";
+const feature = updated || regression ? current : revisions[revision] ?? (fresh || independent ? original : "specs/027-relevance-routing");
 const baseline = process.argv[2] === "--assessment-before";
-const dir = fresh ? feature : feature + (baseline ? "/before" : "/after");
+const dir = feature === original ? feature : feature + (regression ? "/previous" : baseline ? "/before" : "/after");
 const read = file => fs.readFileSync(path.join(root, file), "utf8").replaceAll("\r", "").trim();
 const input = read(original + "/cases.txt");
 const normalize = text => text.normalize("NFKC").replace(/[\p{P}\s]/gu, "");
@@ -24,9 +30,18 @@ const cases = input.split(/^# /mu).filter(Boolean).flatMap((block, group) => {
   });
 });
 assert.equal(cases.length, 100);
+// Secondary analysis only. Keep the original choice patterns and scores on disk.
+const alternate = independent && process.argv.includes("--check-choice");
+const prefix = alternate ? "choice-" : "";
+if (alternate) {
+  const c = cases.find(c => c.id === "D7");
+  assert.equal(c.choice, "年度");
+  c.choice = "支出する年度";
+}
 const list = folder => fs.readdirSync(path.join(root,folder), {withFileTypes:true}).flatMap(e =>
   e.isDirectory() ? list(folder + "/" + e.name) : [folder + "/" + e.name]);
-const previous = [...list("evaluation"), ...list("specs").filter(f => !f.startsWith(original + "/") && !f.startsWith(feature + "/")),
+const previous = [...list("evaluation"), ...list("specs").filter(f => !f.startsWith(original + "/") && !f.startsWith(feature + "/") &&
+  !f.startsWith(current + "/") && (independent || !Object.values(revisions).some(folder => f.startsWith(folder + "/")))),
   ...list("scripts").filter(f => !f.endsWith("assessment.cjs")), "content/question-catalog.js", "law-search.js"]
   .filter(f => /\.(json|txt|md|tsv|cjs|js)$/.test(f));
 const queries = cases.flatMap(c => [c.query, c.detail].filter(Boolean)).map(normalize);
@@ -48,17 +63,22 @@ const matches = (title, expected) => new RegExp("^"+expected+"(?![0-9]|の[0-9])
 for (const c of cases) assert([...units.keys()].some(t => matches(t,c.source)), c.source);
 const stamp = {cases:digest(input), corpus:digest(corpus), app:digest(["index.html","law-search.js","search.js","styles.css"].map(read).join("\n"))};
 console.log("Checked 100 questions and 40 edits against", previous.length, "files",stamp.cases);
-if (fresh) {
+if (independent) {
+  const frozen = JSON.parse(read(revisions["030"] + "/after/results.json")).stamp;
+  assert.equal(stamp.cases, "6f4e38c29cb7ee021827eb53a596a9daf387eae2f8271196bf312febe090aa7f");
+  assert.equal(stamp.corpus, frozen.corpus);
+  if (!updated && require.main !== module) assert.equal(stamp.app, frozen.app);
+} else if (fresh) {
   assert.equal(stamp.cases, "cc291a660231ff5a973e25bd820369f19878b19ba74a5ebcf7c8a98c55b78dfe");
   const frozen = JSON.parse(read("specs/027-relevance-routing/after/results.json")).stamp;
-  assert.equal(stamp.app, frozen.app);
+  if (!regression && !revision && require.main !== module) assert.equal(stamp.app, frozen.app);
   assert.equal(stamp.corpus, frozen.corpus);
 } else assert.equal(stamp.cases, "d123aa7ee57bc4f5c2849ea39c174a09c208524313cdb54260028f0f72cad42a");
 const write = (name, text) => {
   fs.mkdirSync(path.join(root,dir),{recursive:true});
-  fs.writeFileSync(path.join(root,dir,name), text + "\n");
+  fs.writeFileSync(path.join(root,dir,prefix + name), text + "\n");
 };
-const file = dir + "/results.json";
+const file = dir + "/" + prefix + "results.json";
 module.exports = async function({page, send, evaluate, until}) {
   if (baseline) assert.deepEqual(stamp,JSON.parse(read(original + "/results.json")).stamp);
   await send("Emulation.setDeviceMetricsOverride", {width:1280,height:800,mobile:false,deviceScaleFactor:1});
@@ -107,6 +127,15 @@ module.exports = async function({page, send, evaluate, until}) {
     row.edited = await answer(c.detail);
   }
   const record = {stamp,rows};
+  if (alternate) {
+    const frozen = JSON.parse(read(dir + "/results.json"));
+    const replay = structuredClone(record);
+    const d7 = replay.rows.find(r => r.id === "D7");
+    assert(d7.selected);
+    delete d7.selected;
+    assert.deepEqual(replay, frozen);
+    console.log("Exact replay of all original screens plus D7 selection");
+  }
   if (fs.existsSync(path.join(root,file))) {
     assert.equal(digest(JSON.stringify(record)),digest(JSON.stringify(JSON.parse(read(file)))), "Replay differs from frozen run");
     console.log("Exact replay");
@@ -118,7 +147,12 @@ function report(record, corrected = false) {
   if (fresh && !corrected) report(record, true);
   const corrections = {G2:"地方自治法施行令第154条第3項", J4:"地方自治法第235条の2第3項"};
   const save = (name, text) => write((corrected ? "corrected-" : "") + name, text);
-  assert.deepEqual(record.stamp, baseline ? JSON.parse(read(original + "/results.json")).stamp : stamp);
+  const archived = (fresh || independent) && !updated && !regression && require.main === module;
+  const expected = {...stamp};
+  if (archived) expected.app = independent || revision === "030"
+    ? "f4aedaec11098899fa8d6296509273d066d265c995d80da682d38bfdd091dd07"
+    : revision ? "392f9bc2957e03800061d96783ef7290990348bfd32eaf6d80130f0bd1c159b8" : JSON.parse(read("specs/027-relevance-routing/after/results.json")).stamp.app;
+  assert.deepEqual(record.stamp, baseline ? JSON.parse(read(original + "/results.json")).stamp : expected);
   assert.equal(record.rows.length,100);
   const rank = (state,c) => {
     if (!state) return null;
@@ -176,8 +210,9 @@ function report(record, corrected = false) {
   const pos = n => n===null ? "—" : n || "×";
   for (const r of rows) lines.push("|"+[r.id,r.query,r.source,(r.need?"要":"不要")+"／"+(r.ask?"あり":"なし"),
     pos(r.initial),pos(r.selected),pos(r.edited),r.path,r.lead].join("|")+"|");
-  const table = lines.join("\n");
-  save("breakdown.md",fresh ? table.replace("# 026", corrected ? "# 028 訂正版（G2・J4）" : "# 028") : table.replace("(cases.txt)", "(../../026-unseen-assessment/cases.txt)"));
+  const table = lines.join("\n").replace("(cases.txt)", feature === original ? "(cases.txt)" : "(../../"+original.split("/")[1]+"/cases.txt)");
+  const heading = "# " + (updated || regression ? "032" : independent ? "031" : revision || "028") + (alternate ? " 補足検査（D7で支出を選択）" : "");
+  save("breakdown.md",fresh || independent ? table.replace("# 026", heading + (corrected ? " 訂正版（G2・J4）" : "")).replace("(results.json)", "(" + prefix + "results.json)") : table.replace("(cases.txt)", "(../../026-unseen-assessment/cases.txt)"));
   save("summary.json",JSON.stringify(summary,null,2));
   if (corrected) return;
   const follow = ["# 追加質問と回答後の結果", "",

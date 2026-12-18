@@ -251,6 +251,10 @@ function followUp(query) {
     [/見積/u, "見積について何を確認しますか？", [
       ["見積先の社数や見積書の要否", "見積先の数と見積書の要否"],
       ["随意契約にできる場合", order + "167条の2第1項"]]],
+    [/年度替わり|年度またぎ/u, "年度のどの処理を確認しますか？", [
+      ["支出する年度を確認する", order + "143条"],
+      ["収入する年度を確認する", order + "142条"],
+      ["出納閉鎖後の支出", order + "165条の7"]]],
     [/伝票|起票/u, "どの手続の伝票ですか？", [
       ["発注・支出負担行為の決裁", act + "232条の3"],
       ["支出命令と支払いの確認", act + "232条の4"]]],
@@ -473,9 +477,15 @@ function createLawSearch(corpus) {
       ["使用料", [act, "225", "1"]],
       ["手数料", [act, "227", "1"]],
     ].filter(([word]) => query.includes(word));
+    const negotiated = /随意契約|随契/u.test(query);
+    const priceConditions = /落札(?:金)?額|予定価格|納期|履行期限|条件.{0,5}(?:変更|変え)|金額の制限/u.test(query);
+    const refusal = /落札(?:者|業者|した)/u.test(query) &&
+      /契約.{0,6}(?:結ばな|締結しな|締結を拒|拒否|拒ん|辞退)|落札.{0,5}辞退/u.test(query);
+    const failedRebid = /再度.{0,5}入札|再入札|2回目の入札|二回目の入札/u.test(query) &&
+      /不落|落札者.{0,4}(?:いな|なし|なく|なか)|落札.{0,5}(?:決まらな|なか)|決まらず|決まらな|不調/u.test(query);
     const comparison = [
       [/監査請求/u.test(query) && afterClosing && /期限|日|何年/u.test(query), [[act, "242", "2"], [act, "235_5", "1"]]],
-      [collectionTypes.length > 1, [
+      [collectionTypes.length > 1 && !/延滞金|督促手数料/u.test(query), [
         ...(/条例/u.test(query) ? [[act, "228", "1"]] : []),
         ...collectionTypes.map(([, reference]) => reference)]],
       [/入札保証金/u.test(query) && /契約保証金/u.test(query), [[order, "167_7", "1"], [order, "167_16", "1"]]],
@@ -487,6 +497,52 @@ function createLawSearch(corpus) {
     ].find(([matches]) => matches)?.[1];
     // Resolve recognizable fiscal concepts to their governing clauses and necessary companion provisions.
     const financeTopic = [
+      [/暫定予算/u.test(query) && /本予算|予算.{0,3}成立|効力|失効/u.test(query),
+        [[act, "218", "3"], [act, "218", "2"]]],
+      [/決算/u.test(query) && /公表/u.test(query) && /住民|要領/u.test(query) &&
+          !/否決|不認定|改善措置|監査結果/u.test(query), [[act, "233", "6"], [act, "233", "3"]]],
+      [/事故/u.test(query) && /繰り?越/u.test(query) && /準用/u.test(query),
+        [[order, "150", "3"], [order, "146", "2"], [act, "220", "3"]]],
+      // Conditions on a subsequent contract differ from the initial bidding procedure.
+      [negotiated && priceConditions && refusal && !/分割/u.test(query),
+        [[order, "167_2", "3"], [order, "167_2", "1", "9"]]],
+      [negotiated && priceConditions && (failedRebid || missingBidder) && !/分割/u.test(query),
+        [[order, "167_2", "2"], [order, "167_2", "1", "8"]]],
+      [/一般競争/u.test(query) && /資格/u.test(query) && /公示|公表/u.test(query) && !/無効|欠格/u.test(query),
+        [[order, "167_5", "2"], [order, "167_5", "1"]]],
+      [/検査|監督/u.test(query) && /専門|特殊な技能|技術者/u.test(query) && /委託|外部/u.test(query),
+        [[order, "167_15", "4"], [act, "234_2", "1"]]],
+      [/明許|繰越計算書/u.test(query) && /計算書/u.test(query) && /様式|書式|フォーマット/u.test(query) &&
+          !/継続費/u.test(query), [[order, "146", "3"]]],
+      [/精算残金|精算.{0,6}(?:余り|残額)|戻入/u.test(query) && /概算払|資金前渡/u.test(query) &&
+          !/出納閉鎖後|委託先/u.test(query), [[order, "159", "1"]]],
+      [/督促/u.test(query) && /延滞金|督促手数料/u.test(query) && /使用料|分担金|加入金|手数料|過料/u.test(query) &&
+          !/地方税|市税|貸付金/u.test(query), [[act, "231_3", "2"], [act, "231_3", "1"]]],
+      [/災害|浸水|被災|盗難/u.test(query) && /履行延期|返済猶予|期限の延長/u.test(query) && !/納税/u.test(query),
+        [[order, "171_6", "1", "3"], [order, "171_6", "1"]]],
+      [/決算/u.test(query) && /監査委員/u.test(query) && /意見/u.test(query) && /合議/u.test(query),
+        [[act, "233", "4"], [act, "233", "3"], [act, "233", "2"]]],
+      [/一時借入/u.test(query) && /償還|返済/u.test(query) && /年度|歳入/u.test(query) && !/最高額|上限/u.test(query),
+        [[act, "235_3", "3"], [act, "235_3", "1"]]],
+      [/行政財産/u.test(query) && /借地借家法/u.test(query) && /許可/u.test(query),
+        [[act, "238_4", "8"], [act, "238_4", "7"]]],
+      [/普通財産/u.test(query) && /解除/u.test(query) && /補償/u.test(query) && !/行政財産|指定用途/u.test(query),
+        [[act, "238_5", "5"], [act, "238_5", "4"], [act, "238_4", "5"]]],
+      [/職員/u.test(query) && /公有財産|財産担当/u.test(query) && /譲受|譲り受|買受/u.test(query) && /無効|効力/u.test(query),
+        [[act, "238_3", "2"], [act, "238_3", "1"]]],
+      [/有価証券|現金/u.test(query) && /所有.{0,4}(?:でない|ではない|属しない)|他人の/u.test(query) && /保管|預か/u.test(query),
+        [[act, "235_4", "2"]]],
+      [/物品(?:」)?(?:の)?(?:定義|範囲|に含|に当た)|(?:定義|範囲).{0,5}「物品」/u.test(query) && !/少額|予定価格/u.test(query),
+        [[act, "239", "1"]]],
+      [/決算/u.test(query) && /区分|様式|表示方法/u.test(query) && !/認定|監査/u.test(query),
+        [[order, "166", "1"]]],
+      [/使用料|手数料|分担金/u.test(query) && /条例/u.test(query) && /必要|定め|新設|改定|変更/u.test(query) &&
+          !/督促|指定管理|滞納|公の施設|公共施設/u.test(query), [[act, "228", "1"]]],
+      [/明許/u.test(query) && /計算書|議会.{0,4}報告/u.test(query), [[order, "146", "2"]]],
+      [/債権管理/u.test(query) && /基本|原則|義務/u.test(query), [[act, "240", "2"]]],
+      [/一時借入/u.test(query) && /返す|返済|資金繰り|償還/u.test(query), [[act, "235_3", "1"], [act, "235_3", "2"], [act, "235_3", "3"]]],
+      [/使用料/u.test(query) && /時間貸し|占用|施設の利用/u.test(query) && !/条例|滞納|督促|指定管理/u.test(query),
+        [[act, "225", "1"]]],
       [/公の施設|公共施設/u.test(query) && /条例/u.test(query) && /設置|管理/u.test(query) &&
           !/指定管理者|廃止|長期|独占|審査請求|区域外|利用料/u.test(query), [[act, "244_2", "1"], [act, "244", "1"]]],
       [/公の施設|公共施設|指定管理者/u.test(query) && /審査請求/u.test(query),
@@ -542,6 +598,12 @@ function createLawSearch(corpus) {
       [/当初予算/u.test(query) && /提出期限|何日前/u.test(query), [[act, "211", "1"]]],
       [/徴収.{0,5}処分/u.test(query) && /審査請求|出訴|裁判/u.test(query) && /使用料|手数料|加入金|分担金/u.test(query),
         [[act, "229", "1"], [act, "229", "2"], [act, "229", "3"], [act, "229", "4"], [act, "229", "5"]]],
+      [/支出命令/u.test(query) && /確定.{0,3}前/u.test(query) && /電話料金|通信料|電気通信役務/u.test(query),
+        [[order, "160_2", "1", "2"], [order, "160_2", "1", "2", "2"], [act, "232_4", "1"]]],
+      [/支出命令/u.test(query) && /会計管理者/u.test(query) && /債務の確定|法令違反/u.test(query) &&
+          /確認/u.test(query) && !/確定.{0,3}前/u.test(query), [[act, "232_4", "2"], [act, "232_4", "1"]]],
+      [/支出命令/u.test(query) && /債務.{0,2}確定/u.test(query) && /確定前|確定する前/u.test(query) && /水道料金|電気料金|ガス料金/u.test(query),
+        [[order, "160_2", "1", "2"], [order, "160_2", "1", "2", "1"], [act, "232_4", "1"]]],
       [/支出命令/u.test(query) && /債務.{0,2}確定/u.test(query) && /確定前|確定する前/u.test(query),
         [[act, "232_4", "1"], [order, "160_2", "1", "1"], [order, "160_2", "1", "2"],
           ...["1", "2", "3"].map((subitem) => [order, "160_2", "1", "2", subitem])]],
@@ -591,20 +653,24 @@ function createLawSearch(corpus) {
       [/不用/u.test(query) && /備品|物品/u.test(query) && /売払|売り払/u.test(query), [[order, "170_4", "1"]]],
       [/基金/u.test(query) && /目的外|別の目的/u.test(query) && /処分|取り崩/u.test(query), [[act, "241", "3"]]],
       [/旅費|出張費/u.test(query) && /概算/u.test(query) && !/二年度|年度をまた|(?:旅費|出張費)以外/u.test(query), [[order, "162", "1", "1"]]],
+      [/概算払/u.test(query) && /訴訟/u.test(query) && !/一覧|精算|残金/u.test(query),
+        [[order, "162", "1", "5"], [order, "162", "1"], [act, "232_5", "2"]]],
+      [/前金払/u.test(query) && /委託費|委託料/u.test(query) && !/一覧|精算|保証|規則|例外|運賃/u.test(query),
+        [[order, "163", "1", "2"], [order, "163", "1"], [act, "232_5", "2"]]],
       [/概算払/u.test(query) && /経費|費目|規則|対象/u.test(query) && !/年度|精算|残金/u.test(query),
         [[order, "162", "1"], ...["1", "2", "3", "4", "5", "6"].map((item) => [order, "162", "1", item]), [act, "232_5", "2"]]],
       [/前金払/u.test(query) && /経費|費目|規則|対象/u.test(query) && !/保証|公共工事|契約しがた/u.test(query),
         [[order, "163", "1"], ...["1", "2", "3", "4", "5", "6", "7", "8"].map((item) => [order, "163", "1", item]), [act, "232_5", "2"]]],
-      [/資金.{0,8}前渡/u.test(query) && /他の自治体|他団体/u.test(query), [[order, "161", "3"]]],
+      [/資金.{0,8}前渡/u.test(query) && /他の自治体|他団体|(?:別の|隣の?|他の)(?:市|町|村|県)の職員/u.test(query), [[order, "161", "3"]]],
       [/資金.{0,8}前渡/u.test(query) && /誤納|過納|払戻|払い戻|還付加算金/u.test(query),
         [[order, "161", "2"], [order, "161", "1"], [act, "232_5", "2"]]],
-      [/資金.{0,8}前渡/u.test(query) && /対象|経費|費目|財務規則/u.test(query) && !/精算|残金/u.test(query),
+      [/資金.{0,8}前渡/u.test(query) && /対象|経費|費目|財務規則|範囲|どんな費用/u.test(query) && !/精算|残金/u.test(query),
         [[order, "161", "1"], ...Array.from({ length: 17 }, (_, index) => [order, "161", "1", String(index + 1)]), [act, "232_5", "2"]]],
       [/繰替払|繰り替えて/u.test(query) && /経費|費目|報奨金|収入金|売りさばき|規則/u.test(query),
         [[order, "164", "1"], ...["1", "2", "3", "4", "5"].map((item) => [order, "164", "1", item]), [act, "232_5", "2"]]],
       [/隔地/u.test(query) && /[1一]年/u.test(query) && /過ぎ|経過/u.test(query), [[order, "165", "2"]]],
-      [/再度入札|再入札/u.test(query) && /予定価格/u.test(query), [[order, "167_8", "4"]]],
-      [/指名競争入札/u.test(query) && /通知|知らせる/u.test(query), [[order, "167_12", "2"]]],
+      [/再度.{0,2}入札|再入札/u.test(query) && /予定価格/u.test(query) && !negotiated && !failedRebid, [[order, "167_8", "4"]]],
+      [/指名競争入札|指名.{0,12}入札日時/u.test(query) && /通知|知らせる/u.test(query), [[order, "167_12", "2"]]],
       [/会計年度/u.test(query) && /開始日|終了日|何月.{0,5}始ま/u.test(query), [[act, "208", "1"]]],
       [/総計予算主義/u.test(query) || /相殺.{0,12}差額.{0,12}予算/u.test(query), [[act, "210", "1"]]],
       [/予算/u.test(query) && /住民.{0,5}公表/u.test(query) && /送付|議長.{0,12}送/u.test(query),
@@ -615,10 +681,12 @@ function createLawSearch(corpus) {
       [/金銭/u.test(query) && /消滅時効/u.test(query) && /何年/u.test(query), [[act, "236", "1"]]],
       [/一般競争入札/u.test(query) && /公告/u.test(query) && /資格|無効/u.test(query),
         [[order, "167_6", "1"], [order, "167_6", "2"]]],
-      [/入札書/u.test(query) && /撤回|差し替/u.test(query), [[order, "167_8", "3"]]],
+      [/入札書/u.test(query) && /撤回|差し替|書き?換え|書き?替え|提出後.{0,8}訂正/u.test(query), [[order, "167_8", "3"]]],
       [(/落札/u.test(query) && /同額|同価/u.test(query)) || (/入札|落札/u.test(query) && /くじ|抽選/u.test(query)), [[order, "167_9", "1"]]],
       [/徴収停止/u.test(query) && /債権.{0,4}免除|履行延期.{0,12}免除/u.test(query),
         [[order, "171_5", "1"], [order, "171_7", "1"]]],
+      [/履行延期/u.test(query) && /免除/u.test(query) && /議決/u.test(query) && !/第三者|転貸/u.test(query),
+        [[order, "171_7", "3"], [order, "171_7", "1"]]],
       [/第三者|転貸/u.test(query) && /貸付|貸し付|転貸/u.test(query) && /免除/u.test(query),
         [[order, "171_7", "2"], [order, "171_7", "1"], [order, "171_7", "3"], [order, "171_6", "1", "5"]]],
       [/履行延期|履行を延期/u.test(query) && /免除/u.test(query),
@@ -637,18 +705,21 @@ function createLawSearch(corpus) {
         [[order, "167_2", "1", "3"], [act, "234", "2"]]],
       [/分割/u.test(query) && /契約/u.test(query) && /入札者.{0,6}(?:いな|な[いし])|再入札|再度.{0,5}入札|落札/u.test(query),
         [[order, "167_2", "4"], [order, "167_2", "2"], [order, "167_2", "3"]]],
-      [/随意契約/u.test(query) && /時価|市場価格/u.test(query) && /著しく.{0,4}有利/u.test(query),
+      [negotiated && /時価|市場価格|相場/u.test(query) && /著しく.{0,4}有利/u.test(query),
         [[order, "167_2", "1", "7"], [act, "234", "2"]]],
-      [/随意契約/u.test(query) && /競争入札/u.test(query) && /不利/u.test(query),
+      [negotiated && /競争入札/u.test(query) && /不利/u.test(query),
         [[order, "167_2", "1", "6"], [act, "234", "2"]]],
       [/随意契約/u.test(query) && /緊急|災害/u.test(query) && /入札/u.test(query),
         [[order, "167_2", "1", "5"], [act, "234", "2"]]],
       [/随意契約/u.test(query) && /性質|目的/u.test(query) && /競争入札.{0,8}適(?:し|さ)な/u.test(query),
         [[order, "167_2", "1", "2"], [act, "234", "2"]]],
-      [/落札者/u.test(query) && /契約.{0,6}(?:結ばな|締結しな|締結を拒|辞退)|落札.{0,5}辞退/u.test(query),
+      [refusal && !/入札保証金/u.test(query),
         [[order, "167_2", "1", "9"], [order, "167_2", "3"], [act, "234", "2"]]],
-      [/再度.{0,5}入札|再入札/u.test(query) && /落札者.{0,4}(?:いな|なし|なく|なか)|落札.{0,5}(?:決まらな|なか)/u.test(query),
+      [failedRebid,
         [[order, "167_2", "1", "8"], [order, "167_2", "2"], [act, "234", "2"]]],
+      [/指定納付受託者/u.test(query) && /取消|取り消/u.test(query) && /告示/u.test(query) &&
+          !/事由|要件|場合|条件|報告|虚偽|違反|取消しと|取り消せ/u.test(query),
+        [[act, "231_2_7", "2"], [act, "231_2_7", "1"]]],
       [/指定納付受託者/u.test(query) && /取消|取り消/u.test(query),
         [[act, "231_2_7", "1"], [act, "231_2_7", "1", "1"], [act, "231_2_7", "1", "2"],
           [act, "231_2_7", "1", "3"], [act, "231_2_7", "1", "4"], [act, "231_2_7", "2"], [order, "158", "1"]]],
@@ -699,7 +770,7 @@ function createLawSearch(corpus) {
         [[order, "152", "1"], [order, "152", "1", "2"], [order, "152", "1", "3"], [act, "221", "3"]]],
       [/予算.{0,6}執行|執行状況/u.test(query) && /委員会|委員の所管/u.test(query) && /実地|調査|報告|措置/u.test(query),
         [[act, "221", "1"]]],
-      [/予算.{0,6}執行|執行状況/u.test(query) && /請負|納入者|補助金|交付金|貸付金|委託/u.test(query) && /調査|報告/u.test(query),
+      [/予算.{0,6}執行|執行状況/u.test(query) && /請負|納入者|補助金|補助団体|補助先|交付金|貸付金|委託/u.test(query) && /調査|報告/u.test(query),
         [[act, "221", "2"]]],
       [/監査委員/u.test(query) && /金融機関|銀行/u.test(query) && /検査/u.test(query) && /報告|結果.{0,12}聞/u.test(query),
         [[order, "168_4", "3"], [order, "168_4", "1"]]],
@@ -762,31 +833,79 @@ function createLawSearch(corpus) {
       [/支出命令/u.test(query) || (/会計管理者/u.test(query) && /長の命令|長が命じ|支出.{0,12}確認/u.test(query)), [[act, "232_4", "1"], [act, "232_4", "2"]]],
       [/支出負担行為|支出の原因/u.test(query) && /従う|契約|法令|予算/u.test(query), [[act, "232_3", "1"]]],
       [/剰余金|決算.{0,24}(?:余った|余り|基金)/u.test(query), [[act, "233_2", "1"]]],
-      [/契約の履行の確保|(?:納品|納入|給付|契約|履行).{0,30}(?:検査|監督)/u.test(query),
+      [/契約の履行の確保|(?:納品|納入|給付|契約|履行).{0,30}(?:検査|監督)/u.test(query) ||
+          (/委託|請負/u.test(query) && /監督/u.test(query) && /検査/u.test(query) && !/監査委員/u.test(query)),
         [[act, "234_2", "1"], [order, "167_15", "2"], [order, "167_15", "1"], [order, "167_15", "3"], [order, "167_15", "4"]]],
+      [/長期継続契約/u.test(query) && /条例/u.test(query) && /対象|範囲/u.test(query),
+        [[order, "167_17", "1"], [act, "234_3", "1"]]],
       [/長期継続契約/u.test(query), [[act, "234_3", "1"], [order, "167_17", "1"]]],
       [/行政財産|行政目的に使う財産/u.test(query) && /貸|管理及び処分/u.test(query), [[act, "238_4", "1"], [act, "238_4", "2"]]],
       [/基金/u.test(query) && /設置|設け|作る|積み立て/u.test(query), [[act, "241", "1"]]],
       // Require both the procedure and its object or purpose before lexical ranking.
       [/随契|随意契約|特命/u.test(query) && /(?:メーカー|製造元|一社|1社)しか|相手方を限定/u.test(query),
         [[order, "167_2", "1", "2"], [order, "167_2", "1"], [act, "234", "2"]]],
-      [/継続費/u.test(query) && /総額|年割額/u.test(query), [[act, "212", "1"], [act, "212", "2"]]],
+      [/継続費/u.test(query) && /総額|年割額|全体額|年度ごと/u.test(query) && !/精算|逓次/u.test(query), [[act, "212", "1"], [act, "212", "2"]]],
+      [/予算/u.test(query) && /議長/u.test(query) && /送付|送る/u.test(query) && !/決算/u.test(query), [[act, "219", "1"]]],
+      [/会計年度独立|年度独立の原則/u.test(query), [[act, "208", "2"]]],
+      [/債権者/u.test(query) && /支出/u.test(query) && /債権者のため/u.test(query), [[act, "232_5", "1"]]],
+      [/定期刊行物|週刊誌|月刊誌/u.test(query) && /前金払|前払い/u.test(query), [[order, "163", "1", "5"], [order, "163", "1"]]],
       [/債務負担行為/u.test(query) && /予算/u.test(query) && !/比較|違い/u.test(query), [[act, "214", "1"]]],
       [/繰越明許費/u.test(query) && /計上|予算で定め|設定の条件/u.test(query) && !/計算書|報告/u.test(query), [[act, "213", "1"]]],
-      [/事故繰越/u.test(query) && /根拠|契約後|中断/u.test(query), [[act, "220", "3"], [order, "150", "3"], [order, "146", "2"]]],
-      [/戻入/u.test(query) && /誤|過渡|支払/u.test(query), [[order, "159", "1"]]],
-      [/口座振替/u.test(query) && /支出|振込|支払/u.test(query) && !/歳入|納付/u.test(query), [[order, "165_2", "1"]]],
+      [/事故繰り?越/u.test(query) && /根拠|契約後|中断|発注後|例外|法律/u.test(query), [[act, "220", "3"], [order, "150", "3"], [order, "146", "2"]]],
+      [/戻入/u.test(query) && /誤|過渡|支払|二重|返納通知/u.test(query), [[order, "159", "1"]]],
+      [/口座(?:振替|に振り?替)/u.test(query) && /支出|振込|支払|代金|受注者|債権者/u.test(query) && !/歳入|納付|納入義務者/u.test(query), [[order, "165_2", "1"]]],
       [/隔地払/u.test(query) && /送金|受取|方法/u.test(query), [[order, "165", "1"], [order, "165", "2"]]],
-      [/使用料/u.test(query) && /徴収|取る/u.test(query) && !/督促|指定管理|滞納|免除/u.test(query), [[act, "225", "1"]]],
+      [/使用料/u.test(query) && /徴収|取る|使用料を求め|使用料を課/u.test(query) && !/督促|指定管理|滞納|免除/u.test(query), [[act, "225", "1"]]],
       [/貸付金/u.test(query) && /督促/u.test(query) && /返済|履行期限/u.test(query), [[order, "171", "1"], [act, "240", "2"]]],
       [/公有財産/u.test(query) && /分類|範囲/u.test(query), [[act, "238", "3"], [act, "238", "4"], [act, "238", "1", "1"]]],
       [/行政財産/u.test(query) && /目的外使用|使用許可/u.test(query), [[act, "238_4", "7"], [act, "238_4", "8"]]],
       [/財産|土地|資産/u.test(query) && /無償譲渡|無償で譲/u.test(query), [[act, "237", "2"]]],
+      // General procedure questions follow the narrower exceptions and comparisons above.
+      [/(?:せり|競り)売り?/u.test(query) && /場合|条件|対象|でき|可能|要件/u.test(query), [[order, "167_3", "1"]]],
+      [/総合評価/u.test(query) && /一般競争|入札/u.test(query) && /手順|手続|流れ|価格以外/u.test(query) && !/指名競争/u.test(query),
+        ["1", "3", "4", "5", "6"].map(p => [order, "167_10_2", p])],
+      [/くじ|抽選/u.test(query) && /提示額|最低額|最低価格|応札/u.test(query) && /同額|同価|並ん|同じ/u.test(query),
+        [[order, "167_9", "1"]]],
+      [/予算/u.test(query) && /総計予算|収入と支出|歳入と歳出/u.test(query) && /両方|すべて|全て|総計|計上|載せ/u.test(query),
+        [[act, "210", "1"]]],
+      [/予算(?:を|の)?(?:構成|内容を列挙)|予算に含まれる事項/u.test(query),
+        [[act, "215", "1"], ...Array.from({length:7}, (_, i) => [act, "215", "1", String(i+1)])]],
+      [/予算/u.test(query) && /款.{0,6}項/u.test(query) && /分け|区分|分類|基準/u.test(query) && !/流用|様式/u.test(query),
+        [[act, "216", "1"]]],
+      [/地方債|起債/u.test(query) && /予算/u.test(query) && /限度額|利率|償還|定める事項/u.test(query),
+        [[act, "230", "2"], [act, "230", "1"]]],
+      [/会計年度/u.test(query) && /始期|終期|始まり|いつから|開始日|終了日/u.test(query), [[act, "208", "1"]]],
+      [afterClosing && mentionsIncome && /閉鎖(?:後|してから)|締めた後/u.test(query) && !/還付|過納/u.test(query),
+        [[order, "160", "1"]]],
+      [afterClosing && /閉鎖日|いつ閉鎖|閉鎖.{0,4}いつ|閉鎖の期限/u.test(query) && !/決算|閉鎖後/u.test(query),
+        [[act, "235_5", "1"]]],
+      [/債権者|受給者|本人/u.test(query) && /支払|支出/u.test(query) && /原則|例外/u.test(query) && !/支出命令|口座/u.test(query),
+        [[act, "232_5", "1"], [act, "232_5", "2"]]],
+      [/還付|払い戻/u.test(query) && /歳入|納めすぎ|払いすぎ|過納|誤納/u.test(query) && !/資金前渡|還付加算金/u.test(query),
+        [[order, "165_6", "1"]]],
+      [/不用(?:の)?決定/u.test(query) && /売り?払|売却/u.test(query), [[order, "170_4", "1"]]],
+      [/普通財産/u.test(query) && /貸し?付|貸す/u.test(query) && !/解除|補償|無償|減額/u.test(query),
+        [[act, "238_5", "1"]]],
+      [/職員/u.test(query) && /管財|財産管理|公有財産/u.test(query) && /買い?受|譲り?受|自己の所有物/u.test(query),
+        [[act, "238_3", "1"], [act, "238_3", "2"]]],
     ].find(([matches]) => matches)?.[1] ?? [];
     const fiscalSources = (comparison ?? financeTopic).map((reference) => provision(...reference)).filter(Boolean);
     const localQuoteWarning = "見積先の数や見積書の要否は、表示した国の根拠から確認できません。対象自治体の規則や事務要領を確認してください。";
     const guaranteeForfeiture = fiscalSources[0] === provision(act, "234", "4") &&
       fiscalSources.includes(provision(order, "167_7", "2"));
+    if (negotiated && priceConditions && !/分割/u.test(query) &&
+        ((refusal && (failedRebid || missingBidder)) ||
+          (!refusal && !failedRebid && !missingBidder && /入札後|入札から|不調後/u.test(query) &&
+            /変更|変え|引き上げ/u.test(query)))) {
+      return askForDetail(query, {evidence: [], points: [], gaps: []},
+        "入札が成立しなかった場合と、落札後に契約を締結しなかった場合では変更できる条件が異なります。", {
+          question: "随意契約に移る理由はどちらですか？",
+          options: [
+            ["入札者なし、または再度入札で落札者なし", "地方自治法施行令第167条の2第2項"],
+            ["落札者が契約を締結しない", "地方自治法施行令第167条の2第3項"]
+          ]
+        });
+    }
     if (ambiguousNonParticipation && !guaranteeForfeiture) {
       return askForDetail(query, {
         evidence: [], points: [],
@@ -815,6 +934,18 @@ function createLawSearch(corpus) {
     const hasContextualExpansion = hasExpansion && hasPublicPurchaseContext;
     const personalQuestion = /家庭|個人的|民間同士|個人旅行|中学生|基礎知識|初心者/u.test(query) &&
       !hasPublicPurchaseContext && !targeted;
+    // A subject name can match an unrelated schedule even when no action was given.
+    if (!exact && !personalQuestion && !targeted) {
+      const unspecified =
+        (/借入金|借入れ/u.test(query) && !/一時借入|地方債|起債|年度内|資金繰り|償還|上限/u.test(query) &&
+          /迷|相談|扱い|何を/u.test(query)) ||
+        (/市有地|町有地|県有地|公有地/u.test(query) && !/譲|使用|貸|取得|買|売|処分|交換|分類/u.test(query)) ||
+        (/明許繰越|繰越明許/u.test(query) && /担当|相談|準備/u.test(query) && !/計算書|報告|予算|設定/u.test(query)) ||
+        (/年度替わり|年度末|年度またぎ/u.test(query) && /代|費|料金/u.test(query) && /処理|相談|どうす/u.test(query) &&
+          !/支出命令|検査|閉鎖|所属|繰越/u.test(query));
+      if (unspecified) return askForDetail(query, {evidence: [], points: [], gaps: []},
+        "対象に関する手続を確認してから根拠を絞ります。");
+    }
     // An identified subject alone cannot justify answering a procedural question.
     // Keep explicit routes above, and ask before falling back to incidental text hits.
     if (!targeted && !personalQuestion && !headingMatch) {
@@ -829,11 +960,11 @@ function createLawSearch(corpus) {
         /担当|相談|引き継|引継|準備|最初|どうす|何を|処理|どう進|手順|順序|注意点|何から/u.test(query));
       if (vague) return askForDetail(query, empty,
         "対象は分かりましたが、確認する手続によって根拠が異なります。");
-      if (/見積書/u.test(query) && !asksQuotes && /処理|進め|どうす|次に|次は|受け取/u.test(query))
+      if (/見積書/u.test(query) && !asksQuotes && /処理|進め|どうす|次に|次は|受け取|迷って|相談/u.test(query))
         return askForDetail(query, empty, "見積書を受け取った後の確認事項が複数あります。");
       if (/入札|応札/u.test(query) && /降り|降ろ|取り下げ|不参加/u.test(query) && !present)
         return askForDetail(query, empty, "参加を取りやめた業者以外の入札状況を確認してください。");
-      if (/繰り?越|持ち越/u.test(query) && /準備|何から|どの手続/u.test(query) &&
+      if (/繰り?越|持ち越/u.test(query) && /準備|何から|どの手続|相談/u.test(query) &&
           !/明許費|計算書|事故|継続費/u.test(query))
         return askForDetail(query, empty, "繰越の理由と現在の段階を確認してください。");
       if ((/届いた|受領した|納品処理/u.test(query) && /処理|次に|迷って/u.test(query) &&
@@ -842,6 +973,9 @@ function createLawSearch(corpus) {
         return askForDetail(query, empty, "納品後の検査、支払い、年度の扱いでは参照先が異なります。");
       if (/督促状/u.test(query) && /納期限|滞納/u.test(query) && !/使用料|貸付|分担金|債権|手数料|税/u.test(query))
         return askForDetail(query, empty, "債権の種類が分かると督促の規定を絞れます。");
+      if (/年度をまた/u.test(query) && /納品/u.test(query) && /迷って|相談/u.test(query) &&
+          !/所属|支出年度|検査|繰越|何年度/u.test(query))
+        return askForDetail(query, empty, "年度区分と納品時の検査のどちらを確認するか教えてください。");
       const inferred = inferFinanceTopic(query, provision, act, order);
       if (inferred) return inferred;
       if (budgetChange(query) && !/補正|流用|予備費|繰り?上|繰り?越|年度経過/u.test(query))
@@ -968,7 +1102,8 @@ function createLawSearch(corpus) {
       }
     }
 
-    if (!legalQuestion && !tableRule) {
+    // A resolved procedure already has its governing clauses and cross-references.
+    if (!legalQuestion && !tableRule && primary !== fiscalSources[0]) {
       const related = keywordSummary ? candidates.filter((doc) => doc.law === primary.law && doc.article === primary.article) : candidates;
       for (const candidate of related.slice(0, 8)) add(candidate);
     }
@@ -1013,6 +1148,9 @@ function createLawSearch(corpus) {
       return 0;
     }).map(({ doc }) => {
       let text = doc.text;
+      if (primary.article === "238_5" && doc.article === "238_4" && doc.paragraph === "5") {
+        text = "関連規定（行政財産への準用）　" + text;
+      }
       if (doc.table) {
         const definition = doc.category !== relevantRow?.category && /市町村（(.+?)。以下この表において同じ。?）/u.exec(text);
         text = definition ? `表中の「市町村」は、${definition[1]}区分です。`
@@ -1094,15 +1232,61 @@ function createLawSearch(corpus) {
       ? {level: "direct", reason: "質問の論点または見出しに対応する条文があります。"}
       : {level: "candidate", reason: "質問と条文に共通する語句から候補を選びました。"}};
   }
+  // Resolve only within the choices offered for the previous question.
+  const replyIntents = new Map([
+    ["地方自治法施行令第167条の2第2項", /入札者(?:が|は)?(?:いな|なし)|再(?:度の?)?入札.{0,10}(?:不落|落札者なし|決まら)/u],
+    ["地方自治法施行令第167条の2第3項", /落札.{0,10}契約.{0,5}(?:拒|辞退|結ば|締結しな)/u],
+    ["見積先の数と見積書の要否", /見積.{0,12}(?:何社|何者|何通|社数|要否)|何社.{0,8}見積/u],
+    ["地方自治法第234条第1項", /契約(?:の)?(?:方法|方式).{0,10}(?:一覧|選|種類|一通り)|選べる契約(?:方法|方式)/u],
+    ["地方自治法第234条第5項", /電子署名|電子記録|契約.{0,5}確定/u],
+    ["地方自治法施行令第167条の2第1項第2号", /(?:開発元|製造元|製造会社|メーカー).{0,6}(?:だけ|しか|限定|限られる)|(?:対応|修理|整備|できる).{0,8}(?:一社|1社)(?:だけ|しか)|唯一.{0,6}(?:会社|業者)/u],
+    ["地方自治法施行令第167条の2第1項第8号", /(?:入札書|応札|入札者).{0,12}(?:ゼロ|0社|(?:一|1)(?:人|社|件)も(?:いな|な[いく]))|誰も(?:応札|入札)しな|(?:再度|再入札|二回目|2回目).{0,20}(?:予定(?:価)?額に収まる札がな|落札者なし)/u],
+    ["地方自治法第234条第3項", /(?:残る|他の|ほかの|別の).{0,12}(?:応札した|入札済|入札した|応札済)|(?:者|社)の入札が有効/u],
+    ["地方自治法第217条", /予備費/u],
+    ["地方自治法第218条第1項", /補正予算|予算を補正|補正案/u],
+    ["地方自治法第220条第2項", /流用|別の(?:項|科目).{0,8}(?:回|移)/u],
+    ["地方自治法第213条第1項", /^(?!.*(?:計算書|議会.{0,4}報告)).*繰越明許費/u],
+    ["地方自治法施行令第146条第2項", /繰越計算書|議会.{0,4}報告/u],
+    ["地方自治法第220条第3項", /事故繰越/u],
+    ["地方自治法施行令第143条", /^(?!.*(?:出納閉鎖|繰越))(?=.*年度).*(?:支出|歳出)/u],
+    ["地方自治法施行令第142条", /^(?=.*年度).*(?:収入|歳入)/u],
+    ["地方自治法第234条の2第1項", /(?:数量|台数|品質|仕様書|型番).{0,14}(?:検査|照合|確認)|検査.{0,8}(?:数量|品質)/u],
+    ["地方自治法第232条の3", /(?:発注|注文).{0,12}負担行為|支出負担行為の決裁/u],
+    ["地方自治法施行令第163条", /(?:発送|納品|届く).{0,9}前に.{0,10}(?:払|送る|送金)/u],
+    ["地方自治法第225条", /^(?!.*条例).*(?:占用|時間貸し|(?:施設|作業場|会場).{0,5}(?:使|利用))/u],
+    ["地方自治法第227条", /証明書.{0,12}(?:発行|交付|作成)/u],
+    ["地方自治法第228条第1項", /条例/u],
+    ["地方自治法施行令第171条第1項", /貸付金|(?:貸し付けた|貸した).{0,10}返済/u],
+    ["地方自治法第235条の2第1項", /例月検査|現金出納検査/u],
+    ["地方自治法第233条第1項", /会計管理者.{0,8}(?:市長|町長|村長|長へ).{0,12}(?:渡す|提出)/u],
+    ["地方自治法第231条の3第1項", /使用料|分担金/u],
+  ]);
   return function searchWithContext(rawQuery, previousQuery) {
     const result = search(rawQuery);
     if (typeof previousQuery !== "string" || !previousQuery || previousQuery.length > 200) return result;
     const reply = simplify(rawQuery).replace(/[。!]+$/u, "");
-    if (!result.clarification && reply.length > 24) return result;
+    if (/^(?:地方自治法|施行令|第[0-9]+条)/u.test(reply)) return result;
     const prior = search(previousQuery).clarification;
     if (!prior) return result;
     const selected = prior.options.find(([label]) => simplify(label) === reply);
     if (selected) return search(selected[1]);
+    const ambiguous = /未確認|不明|かも(?:しれ|知れ)|かどうか|分かりません|わかりません|ではな|じゃな|とは限ら|以外|未定|取り消|(?:使|行|扱)わな|しません|しない|なかったわけ|ありません|使いません|見送り|見送る|否定|誤り/u.test(reply);
+    const matches = [...new Set(prior.options.map(([, target]) => target)
+      .filter(target => replyIntents.get(target)?.test(reply)))];
+    if (!ambiguous && matches.length === 1) return search(matches[0]);
+    if (matches.length) return {...result, evidence: [], points: [], unresolved: true, clarification: null,
+      searchHint: "補足の条件を一つに絞れませんでした。",
+      confidence: {level: "weak", reason: "当てはまる手続を確認してください。"}, alternatives: prior.options};
+    if (!ambiguous && !prior.options.length) {
+      if (/購読|専門誌|雑誌|書籍/u.test(previousQuery) && /前金払|届く前に払/u.test(reply))
+        return search("地方自治法施行令第163条");
+      if (/年度|三月|3月/u.test(previousQuery) && /年度/u.test(reply) && /支出|歳出/u.test(reply) && !/閉鎖|繰越/u.test(reply))
+        return search("地方自治法施行令第143条");
+      if (/請求書/u.test(previousQuery) && /支出命令/u.test(reply) && /受け|確認/u.test(reply))
+        return search("地方自治法第232条の4第2項");
+      if (/着いた|届い/u.test(previousQuery) && /数量|数えて|履行を確認/u.test(reply))
+        return search("地方自治法第234条の2第1項");
+    }
     if (prior.question === "開札の結果はどうでしたか？") {
       if (/^(?:一人も|一社も|誰も)(?:いない|いなかった|いませんでした|いません)$/u.test(reply))
         return search("入札者が一人もいなかった");
@@ -1113,7 +1297,7 @@ function createLawSearch(corpus) {
       return search("地方自治法第231条の3第1項");
     if (result.clarification?.question !== prior.question &&
         !/^(?:まだ)?(?:不明|分かりません|わかりません|未確認)(?:です)?$/u.test(reply)) return result;
-    return {...result, points: [], unresolved: true, clarification: null,
+    return {...result, evidence: [], points: [], unresolved: true, clarification: null,
       searchHint: "補足だけでは根拠を絞れませんでした。",
       confidence: {level: "weak", reason: "分かっている事実に合う項目を選ぶか、手続名を指定して検索できます。"},
       alternatives: prior.options};
