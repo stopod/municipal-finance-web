@@ -1,0 +1,23 @@
+{
+  "tp": 38,
+  "fp": 12,
+  "fn": 2,
+  "tn": 48,
+  "precision": "38/50 (76.0%)",
+  "recall": "38/40 (95.0%)",
+  "direct": "47/60 (78.3%)",
+  "directFirst": 44,
+  "missedHit": 1,
+  "selected": "37/37 (100.0%)",
+  "edited": "36/38 (94.7%)",
+  "editRepeat": 0,
+  "selectRepeat": 0,
+  "pending": 2,
+  "initialMiss": 2,
+  "answered": "38/38 (100.0%)",
+  "needsFinal": "39/40 (97.5%)",
+  "first": 75,
+  "final": 86,
+  "missWithAnswer": 2,
+  "strict": 85
+}

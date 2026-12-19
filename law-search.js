@@ -228,10 +228,59 @@ const periodical = /定期刊行|月刊誌|週刊誌|季刊誌|隔月刊|雑誌|
 // Match the procedure and the decision being made together. Actor constraints
 // distinguish who has the power from the party affected by its exercise.
 function identifyDecision(query, act, order) {
+  const unknownLocation = /(?:行方|所在|居所)(?:が|の|は)?(?:不明|分からな|わからな|知れな)/u;
+  const otherCollectionGround = new RegExp(unknownLocation.source + "|免除|放棄|履行延期", "u");
   const evasion = /(?:不正|詐欺).{0,18}免れ/u.test(query) &&
     !/免れ.{0,8}(?:除|以外|ではな)/u.test(query);
   const withoutNotice = /通知書.{0,8}(?:発しな|発さな|発行しな|発せず|発行せず|なし|ない|なく|出さな|送らな|不要)/u.test(query);
   const rules = [
+    // Distinguish the requested step from an earlier decision about the same subject.
+    {
+      procedure: /督促手数料|延滞金|滞納処分費/u, purpose: /年度|何年分|どの年/u,
+      exclude: /利率|徴収でき|徴収の可否/u, refs: [[order,"142","3"]],
+      summary: "督促手数料・延滞金・滞納処分費は、元の歳入と同じ会計年度の歳入に組み入れます。",
+    },
+    {
+      actor: /指定公金事務取扱者/u, procedure: /帳簿|台帳/u, purpose: /備え?付|記載|記録|保存/u,
+      exclude: /保存期間|何年|検査|指定納付受託者/u, refs: [[act,"243_2_2","1"]],
+    },
+    {
+      actor: /指定公金事務取扱者/u, procedure: /住所|所在地|名称/u, stage: /変更|変え|移転/u,
+      purpose: /届|手続|いつ|事前|事後/u, exclude: /告示|指定納付受託者/u,
+      refs: [[act,"243_2","3"]],
+    },
+    {
+      procedure: /誤払|過払|払い過ぎ|過渡し|二重払|精算残金/u, stage: /年度内|出納閉鎖前/u,
+      purpose: /返納|戻入|戻す|戻せ|返し/u, exclude: /出納閉鎖後|過年度|過納/u,
+      refs: [[order,"159","1"]],
+    },
+    {
+      procedure: /小切手/u, stage: /振り?出/u, purpose: /通知|知らせ/u,
+      exclude: /提示|未払|繰越|支払拒絶/u, refs: [[order,"165_3","2"]],
+    },
+    {
+      procedure: /収納代理金融機関|指定代理金融機関/u, purpose: /総括|取り?まとめ|統括/u,
+      requires: /公金|収納|支払/u, exclude: /検査|指定の手続/u, refs: [[order,"168_2","1"]],
+    },
+    {
+      procedure: /住民監査請求/u, stage: /勧告.{0,30}措置(?:を講じ|後|報告|の通知|結果|を通知|を受け)/u,
+      purpose: /通知|公表/u, exclude: /請求要旨|理由がない|勧告前/u,
+      refs: [[act,"242","9"]],
+      summary: "勧告を受けた側は指定期間内に措置を講じて監査委員に通知します。通知を受けた監査委員は、その内容を請求人に通知し、公表します。",
+    },
+    {
+      procedure: /徴収停止/u, purpose: unknownLocation, exclude: /免除|放棄|履行延期/u,
+      refs: [[order,"171_5","1","2"],[order,"171_5","1"]],
+    },
+    {
+      procedure: /物品|備品/u, stage: /売却|売り?払|売る/u, purpose: /不用|決定/u,
+      exclude: /随契|随意契約|予定価格|落札/u, refs: [[order,"170_4","1"]],
+    },
+    {
+      actor: /職員|担当者/u, procedure: /物品|備品/u, purpose: /譲り?受/u,
+      requires: /取扱|取り扱|自分の扱|担当品|担当する/u, exclude: /無償譲渡|第三者/u,
+      refs: [[act,"239","2"]],
+    },
     // Contract method, grounds for negotiation and post-award restrictions
     // are separate decisions even when the same tender is mentioned.
     {
@@ -301,8 +350,8 @@ function identifyDecision(query, act, order) {
       refs: [[act,"240","1"]],
     },
     {
-      procedure: /徴収停止/u, purpose: /取立|費用|少額|郵送費/u,
-      exclude: /免除|放棄|履行延期|所在不明/u,
+      procedure: /徴収停止/u, purpose: /取立|少額|郵送費/u,
+      exclude: otherCollectionGround,
       refs: [[order,"171_5","1","3"],[order,"171_5","1"]],
     },
     {
@@ -370,9 +419,9 @@ function identifyDecision(query, act, order) {
       refs: [[act,"199","8"]],
     },
   ];
-  const matches = rules.filter(({actor,procedure,purpose,requires,exclude}) =>
+  const matches = rules.filter(({actor,procedure,purpose,stage,requires,exclude}) =>
     procedure.test(query) && purpose.test(query) && (!actor || actor.test(query)) &&
-    (!requires || requires.test(query)) && !exclude?.test(query));
+    (!stage || stage.test(query)) && (!requires || requires.test(query)) && !exclude?.test(query));
   return matches.length === 1 ? matches[0] : null;
 }
 

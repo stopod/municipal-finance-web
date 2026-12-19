@@ -17,11 +17,12 @@ const followups = {
 };
 const version = process.argv[2]?.match(/^--assessment-(034|035|036)$/)?.[1];
 const contextual = Boolean(version);
-const reruns = {"038":"specs/038-intent-routing", "039":"specs/039-complete-answers"};
-const routing = process.argv[2]?.match(/^--assessment-(038|039)$/)?.[1];
-const unseen = Boolean(routing) || process.argv[2] === "--assessment-037";
+const reruns = {"041":"specs/041-procedure-stage", "038":"specs/038-intent-routing", "039":"specs/039-complete-answers"};
+const routing = process.argv[2]?.match(/^--assessment-(038|039|041)$/)?.[1];
+const round40 = routing === "041" || process.argv[2] === "--assessment-040";
+const unseen = round40 || Boolean(routing) || process.argv[2] === "--assessment-037";
 const sufficiency = unseen || contextual || process.argv[2] === "--assessment-033";
-const original = unseen ? "specs/037-unseen-sufficiency" : sufficiency ? "specs/033-answer-sufficiency" : independent ? "specs/031-independent-assessment" : fresh ? "specs/028-fresh-assessment" : "specs/026-unseen-assessment";
+const original = round40 ? "specs/040-unseen-review" : unseen ? "specs/037-unseen-sufficiency" : sufficiency ? "specs/033-answer-sufficiency" : independent ? "specs/031-independent-assessment" : fresh ? "specs/028-fresh-assessment" : "specs/026-unseen-assessment";
 const feature = routing ? reruns[routing] : contextual ? followups[version] : updated || regression ? current : revisions[revision] ?? (fresh || independent || sufficiency ? original : "specs/027-relevance-routing");
 const baseline = process.argv[2] === "--assessment-before";
 const dir = routing || contextual || feature === original ? feature : feature + (regression ? "/previous" : baseline ? "/before" : "/after");
@@ -54,7 +55,7 @@ if (alternate) {
 }
 const list = folder => fs.readdirSync(path.join(root,folder), {withFileTypes:true}).flatMap(e =>
   e.isDirectory() ? list(folder + "/" + e.name) : [folder + "/" + e.name]);
-const previous = [...list("evaluation"), ...list("specs").filter(f => !/^specs\/03[4-9]-/.test(f) && !f.startsWith(original + "/") && !f.startsWith(feature + "/") &&
+const previous = [...list("evaluation"), ...list("specs").filter(f => !/^specs\/(?:03[4-9]|04[01])-/.test(f) && !f.startsWith(original + "/") && !f.startsWith(feature + "/") &&
   (sufficiency || (!f.startsWith(current + "/") && (independent || !Object.values(revisions).some(folder => f.startsWith(folder + "/")))))),
   ...list("scripts").filter(f => !f.endsWith("assessment.cjs")), "content/question-catalog.js", "law-search.js"]
   .filter(f => /\.(json|txt|md|tsv|cjs|js)$/.test(f));
@@ -80,8 +81,8 @@ console.log("Checked 100 questions and 40 edits against", previous.length, "file
 if (unseen) {
   const frozen = JSON.parse(read(original + "/freeze.json"));
   stamp.rubric = digest(read(original + "/data-model.md"));
-  if (!routing && require.main === module) stamp.app = frozen.stamp.app;
-  if (routing === "038" && require.main === module) stamp.app = JSON.parse(read(feature + "/results.json")).stamp.app;
+  if (!round40 && !routing && require.main === module) stamp.app = frozen.stamp.app;
+  if (["038","039"].includes(routing) && require.main === module) stamp.app = JSON.parse(read(feature + "/results.json")).stamp.app;
   assert.deepEqual(stamp, routing ? {...frozen.stamp, app:stamp.app} : frozen.stamp);
   assert.equal(digest(read(original + "/novelty.json")),frozen.novelty);
 } else if (sufficiency) {
@@ -239,8 +240,8 @@ function report(record, corrected = false) {
   const pos = n => n===null ? "—" : n || "×";
   for (const r of rows) lines.push("|"+[r.id,r.query,r.source,(r.need?"要":"不要")+"／"+(r.ask?"あり":"なし"),
     pos(r.initial),pos(r.selected),pos(r.edited),r.path,r.lead].join("|")+"|");
-  const table = lines.join("\n").replace("(cases.txt)", routing ? "(../037-unseen-sufficiency/cases.txt)" : contextual ? "(../033-answer-sufficiency/cases.txt)" : feature === original ? "(cases.txt)" : "(../../"+original.split("/")[1]+"/cases.txt)");
-  const number = routing || (unseen ? "037" : contextual ? version : sufficiency ? "033" : updated || regression ? "032" : independent ? "031" : revision || "028");
+  const table = lines.join("\n").replace("(cases.txt)", routing ? "(../"+original.split("/")[1]+"/cases.txt)" : contextual ? "(../033-answer-sufficiency/cases.txt)" : feature === original ? "(cases.txt)" : "(../../"+original.split("/")[1]+"/cases.txt)");
+  const number = routing || (round40 ? "040" : unseen ? "037" : contextual ? version : sufficiency ? "033" : updated || regression ? "032" : independent ? "031" : revision || "028");
   const heading = "# " + number + (alternate ? " 補足検査（D7で支出を選択）" : "");
   save("breakdown.md", table.replace("# 026", (fresh || independent || sufficiency ? heading : "# 026") + (corrected ? " 訂正版（G2・J4）" : "")).replace("(results.json)", "(" + prefix + "results.json)"));
   save("summary.json",JSON.stringify(summary,null,2));
@@ -274,7 +275,7 @@ function report(record, corrected = false) {
       return {...row, grade, note, state};
     });
     const report = ["# " + number + " 回答の十分性", "",
-      "[事前基準](data-model.md)に従い、選択・補足を含む最終画面の説明を点検した。原文の順位は候補内での位置。", "",
+      `[事前基準](${routing ? "../"+original.split("/")[1]+"/" : ""}data-model.md)に従い、選択・補足を含む最終画面の説明を点検した。原文の順位は候補内での位置。`, "",
       "|対象|件数|原文一致|十分|部分的|原文頼み|未解決|誤誘導|", "|---|---:|---:|---:|---:|---:|---:|---:|"];
     function tally(label, data) {
       const n = f => data.filter(f).length;
