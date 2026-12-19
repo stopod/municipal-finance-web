@@ -223,8 +223,163 @@ function budgetChange(query) {
   return /予算/u.test(query) && /増や|増額|追加|補正|減額|組み替|流用|足りな|不足/u.test(query);
 }
 
-// A topic and a request for help alone do not establish the procedure.
+const periodical = /定期刊行|月刊誌|週刊誌|季刊誌|隔月刊|雑誌|新聞/u;
+
+// Match the procedure and the decision being made together. Actor constraints
+// distinguish who has the power from the party affected by its exercise.
+function identifyDecision(query, act, order) {
+  const evasion = /(?:不正|詐欺).{0,18}免れ/u.test(query) &&
+    !/免れ.{0,8}(?:除|以外|ではな)/u.test(query);
+  const withoutNotice = /通知書.{0,8}(?:発しな|発さな|発行しな|発せず|発行せず|なし|ない|なく|出さな|送らな|不要)/u.test(query);
+  const rules = [
+    // Contract method, grounds for negotiation and post-award restrictions
+    // are separate decisions even when the same tender is mentioned.
+    {
+      procedure: /せり売り|競り売り/u, purpose: /政令|自由|選べ|条件|採用/u,
+      exclude: /公告|保証金|準用|資格/u, refs: [[act,"234","2"]],
+    },
+    {
+      procedure: /随契|随意契約/u, purpose: /時価|市場価格|相場/u,
+      requires: /有利|格段|大幅|著しく/u, exclude: /何割|何%|何パーセント|割引率/u,
+      refs: [[order,"167_2","1","7"]],
+      summary: "時価に比して著しく有利な価格で契約を締結できる見込みがあるときは、随意契約を検討できます。",
+    },
+    {
+      procedure: /随契|随意契約/u, purpose: /入札.{0,16}不利/u,
+      exclude: /不利とは|不利で(?:は)?な/u, refs: [[order,"167_2","1","6"]],
+      summary: "競争入札に付することが不利と認められるときは、随意契約を検討できます。",
+    },
+    {
+      procedure: /契約保証金/u, purpose: /代替|代え|準用|代わり/u, requires: /担保|国債|地方債/u,
+      exclude: /不履行|履行しな|帰属|違約金|没収/u,
+      refs: [[order,"167_16","2"],[order,"167_7","2"]],
+      summary: "契約保証金にも入札保証金の担保による代替規定（第167条の7第2項）を準用します。",
+    },
+    {
+      procedure: /随意契約|随契/u, purpose: /落札.{0,15}契約.{0,6}(?:拒|結ばな|締結しな)/u,
+      requires: /事由|何号|根拠/u, exclude: /価格|金額|変更|分割|履行期限|保証金/u,
+      refs: [[order,"167_2","1","9"]],
+      summary: "落札者が契約を締結しないときは、第9号により随意契約を検討できます。",
+    },
+    {
+      procedure: /最低制限価格/u, purpose: /再入札|再度の?入札/u, exclude: /随契|随意契約/u,
+      refs: [[order,"167_8","4"]],
+      summary: "最低制限価格を設けた場合、予定価格の範囲内かつ最低制限価格以上の入札がなければ、直ちに再度の入札ができます。",
+    },
+    {
+      procedure: /予算/u, purpose: /説明書/u, requires: /議会|提出/u,
+      exclude: /決算|説明書の種類|内訳|何を添付/u, refs: [[act,"211","2"]],
+    },
+    {
+      procedure: /歳入/u, purpose: /款/u, requires: /歳出/u,
+      exclude: /流用|補正|調定/u, refs: [[act,"216","1"]],
+    },
+    {
+      procedure: /電話料|通信料|電信電話|光熱水費|賃借料/u, purpose: /年度/u,
+      requires: /またが|跨[ぐが]|二年度|2年度|年度越/u, exclude: /閉鎖後|前金払/u,
+      refs: [[order,"143","1","3"]],
+      summary: "賃借料、光熱水費、電信電話料の類で、支出の原因となる期間が二年度にわたるときは、支払期限の属する年度の歳出です。",
+    },
+    {
+      procedure: /継続費/u, purpose: /繰り?越/u, requires: /年割|未支出|使い残|いつまで/u,
+      exclude: /明許|事故繰越|精算報告/u, refs: [[order,"145","1"]],
+    },
+    {
+      procedure: /出納(?:の)?閉鎖後/u, purpose: /払|支出|歳出/u, requires: /年度/u,
+      exclude: /収入|歳入|戻入|何月|閉鎖日|いつ閉鎖|精算残金/u, refs: [[order,"165_7","1"]],
+    },
+    {
+      procedure: /支出/u, purpose: /誰のため|だれのため|債権者のため/u,
+      exclude: /口座振替|命令/u, refs: [[act,"232_5","1"]],
+    },
+    {
+      procedure: /支出の?方法|支払の?方法/u, purpose: /列挙|一覧|六つ|6つ/u,
+      exclude: /対象経費|指定金融機関/u, refs: [[act,"232_5","2"]],
+    },
+    {
+      procedure: /債権/u, purpose: /債権.{0,4}(?:定義|とは)|定義.{0,4}債権/u, exclude: /時効|放棄|強制徴収|財産.{0,4}定義/u,
+      refs: [[act,"240","1"]],
+    },
+    {
+      procedure: /徴収停止/u, purpose: /取立|費用|少額|郵送費/u,
+      exclude: /免除|放棄|履行延期|所在不明/u,
+      refs: [[order,"171_5","1","3"],[order,"171_5","1"]],
+    },
+    {
+      procedure: /行政財産/u, purpose: /分類|区分|定義|該当/u,
+      requires: /決定|公用|公共用|未使用/u, exclude: /使用許可|貸付/u, refs: [[act,"238","4"]],
+    },
+    {
+      procedure: /行政財産/u, purpose: /違反|反する/u, requires: /無効|効力|有効/u,
+      exclude: /使用許可の取消/u, refs: [[act,"238_4","6"],[act,"238_4","1"]],
+      summary: "行政財産の貸付けなどに関する第1項の禁止に違反した行為は無効です。",
+    },
+    {
+      procedure: /決算/u, purpose: /意見/u, requires: /合議|単独|誰が決|決定方法/u,
+      exclude: /審査に|審査と|書類|基金/u, refs: [[act,"233","4"],[act,"233","3"],[act,"233","2"]],
+      summary: "議会の認定に付す決算に添える意見の決定は、監査委員の合議によるものです。",
+    },
+    {
+      procedure: /決算/u, purpose: /主要な?施策|施策の成果/u, requires: /添付|添え|提出|書類|資料/u,
+      exclude: /基金|実質収支|すべて|一覧/u, refs: [[act,"233","5"]],
+    },
+    {
+      procedure: /一般競争/u, purpose: /参加資格|入札資格/u,
+      requires: /新設|定め|設定|決め|公開|公示|公表/u, exclude: /違反|欠格|無効|参加制限|排除|資格要件/u,
+      refs: [[order,"167_5","2"], [order,"167_5","1"]],
+    },
+    {
+      procedure: /予算.{0,5}執行.{0,6}手続/u, purpose: /誰|定め|制定|基準|決め|改訂/u,
+      exclude: /配当|執行計画|資金計画/u, refs: [[act,"220","1"]],
+    },
+    {
+      procedure: /随時.{0,6}(?:収入|歳入)|(?:収入|歳入).{0,6}随時/u, purpose: /所属|年度/u,
+      requires: /納入通知書|通知書等|納税の告知/u,
+      exclude: /出納閉鎖/u,
+      refs: [[order,"142","1",withoutNotice ? "3" : "2"]],
+      summary: withoutNotice ? undefined : "随時の収入で納入通知書などを発する場合、通知書等を発した日の属する年度の歳入です。",
+    },
+    {
+      procedure: /概算払|概算で払|資金前渡/u, purpose: /精算残金|戻入|返納|精算.{0,6}残|戻[るすり]/u,
+      exclude: /閉鎖後|過年度|委託先|返納通知|過納|誤納|還付|払い?戻/u, refs: [[order,"159","1"]],
+    },
+    {
+      actor: /指定金融機関|金融機関|銀行/u, procedure: /小切手/u, purpose: /支払.{0,5}義務|払う必要|支払わなければ/u,
+      requires: /提示|持ち?込|持参|窓口/u, exclude: /償還|繰越|未払/u,
+      refs: [[act,"232_6","2"], [act,"232_6","1"]],
+    },
+    {
+      procedure: /分担金|加入金|使用料|手数料/u, purpose: /過料/u, requires: /上限|限度|いくら|何万|条例/u,
+      refs: evasion ? [[act,"228","3"]] : [[act,"228","2"], [act,"228","3"]],
+    },
+    {
+      procedure: /物品/u, purpose: /定義|該当|登録|除外|含[むめま]|扱い/u,
+      requires: /現金|代用証券/u, exclude: /現金払|現金で購入/u,
+      refs: [[act,"239","1","1"], [act,"239","1"]],
+      summary: "現金と、現金に代えて納付される証券は、地方自治法上の物品から除外されます。",
+    },
+    {
+      procedure: /財務監査|財務に関する.{0,6}監査/u,
+      purpose: /随時|臨時|定期.{0,10}(?:別|ほか|以外)|年度途中/u,
+      exclude: /外部監査|金融機関|長の要求|監査請求|帳簿|記録の提出/u,
+      refs: [[act,"199","5"], [act,"199","1"]],
+    },
+    {
+      actor: /監査委員/u, procedure: /帳簿|記録|書類/u, purpose: /提出|出させ/u,
+      exclude: /外部監査人|包括外部監査|個別外部監査|監査結果|決算の提出/u,
+      refs: [[act,"199","8"]],
+    },
+  ];
+  const matches = rules.filter(({actor,procedure,purpose,requires,exclude}) =>
+    procedure.test(query) && purpose.test(query) && (!actor || actor.test(query)) &&
+    (!requires || requires.test(query)) && !exclude?.test(query));
+  return matches.length === 1 ? matches[0] : null;
+}
+
 function missingProcedure(query) {
+  if (/購入|買入/u.test(query) && /年度またぎ|年度替わり|年度をまた|(?:納入|納品).{0,8}支払.{0,8}(?:別の日|異な|ずれ)/u.test(query) &&
+      !/見積|上限|金額|少額|随契|随意契約|入札|所属年度|支出年度|歳出年度|検査|前金払|繰越|履行後/u.test(query))
+    return "購入のどの段階で、何を判断するか確認してください。";
   if (/予算/u.test(query) && /厳し|足りな|不足|心細/u.test(query) &&
       !/流用|予備費|補正|繰越|地方債|一時借入|款間|項間|歳入|収入|繰り?上|資金不足/u.test(query))
     return "予算をどう補うかで根拠が変わります。";
@@ -304,6 +459,7 @@ function followUp(query) {
   ];
   // An operation on a budget takes priority over the name of the expense.
   const focus = budgetChange(query) ? "予算"
+    : /年度をまた/u.test(query) && /購入|買入/u.test(query) ? "年度またぎ"
     : /見積/u.test(query) ? "見積"
     : /入札|応札|開札|辞退/u.test(query) && !/見積/u.test(query) ? "入札"
     : /滞納|督促/u.test(query) ? "督促"
@@ -483,6 +639,15 @@ function createLawSearch(corpus) {
     ));
     const act = "322AC0000000067";
     const order = "322CO0000000016";
+    const decision = identifyDecision(query, act, order);
+    if (decision) {
+      const docs = decision.refs.map(ref => provision(...ref));
+      if (docs.every(Boolean)) return {
+        evidence: docs.map(doc => ({doc})),
+        points: docs.map((doc,i) => ({doc, text: i === 0 && decision.summary ? decision.summary : doc.text})),
+        gaps: [], confidence: {level:"candidate", reason:"相談の手続と判断条件に対応する条項です。"},
+      };
+    }
     // A subject alone is insufficient. Match the requested decision as well.
     const directRules = [
       [/分割/u.test(query) && /随契|随意契約/u.test(query) && /価格|金額/u.test(query) &&
@@ -956,7 +1121,7 @@ function createLawSearch(corpus) {
       [/予算/u.test(query) && /議長/u.test(query) && /送付|送る/u.test(query) && !/決算/u.test(query), [[act, "219", "1"]]],
       [/会計年度独立|年度独立の原則/u.test(query), [[act, "208", "2"]]],
       [/債権者/u.test(query) && /支出/u.test(query) && /債権者のため/u.test(query), [[act, "232_5", "1"]]],
-      [/定期刊行物|週刊誌|月刊誌/u.test(query) && /前金払|前払い/u.test(query), [[order, "163", "1", "5"], [order, "163", "1"]]],
+      [periodical.test(query) && /前金払|前払い/u.test(query), [[order, "163", "1", "5"], [order, "163", "1"]]],
       [/債務負担行為/u.test(query) && /予算/u.test(query) && !/比較|違い/u.test(query), [[act, "214", "1"]]],
       [/繰越明許費/u.test(query) && /計上|予算で定め|設定の条件/u.test(query) && !/計算書|報告/u.test(query), [[act, "213", "1"]]],
       [/事故繰り?越/u.test(query) && /根拠|契約後|中断|発注後|例外|法律/u.test(query), [[act, "220", "3"], [order, "150", "3"], [order, "146", "2"]]],
@@ -1403,7 +1568,7 @@ function createLawSearch(corpus) {
       else if (/賃借|光熱|電信電話|社会保険/u.test(context)) focus = "3";
     }
     if (target === "地方自治法施行令第163条") {
-      if (/定期刊行|雑誌|購読|新聞/u.test(context)) focus = "5";
+      if (periodical.test(context) || /購読/u.test(context)) focus = "5";
       else if (/委託|補助金|負担金/u.test(context)) focus = "2";
       else if (/研修|受講|参加費/u.test(context)) focus = "8";
       else if (/請負|買入|購入|納品|発注|契約|品物/u.test(context)) focus = "3";
